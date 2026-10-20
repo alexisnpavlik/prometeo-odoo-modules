@@ -6,3 +6,4 @@ from . import test_settings
 from . import test_source_pos
 from . import test_source_invoices
 from . import test_source_checking
+from . import test_summary

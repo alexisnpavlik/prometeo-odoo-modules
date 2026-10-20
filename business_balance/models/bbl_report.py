@@ -201,3 +201,93 @@ class BblReport(models.AbstractModel):
             if not companies.browse(company_id)._bbl_method_account(method):
                 unmapped += amount
         return unmapped
+
+    # ------------------------------------------------------------------
+    # Compras y resumen
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _bbl_purchases(self, date_from, date_to, company_ids):
+        """Órdenes de compra confirmadas del período, si Compras está instalado y el switch activo."""
+        if "purchase.order" not in self.env:
+            return 0.0
+        companies = self._bbl_companies(company_ids, "bbl_purchases_subtract")
+        if not companies:
+            return 0.0
+        start, end = self._bbl_bounds(date_from, date_to)
+        return self._bbl_sum("purchase.order", [
+            ("company_id", "in", companies),
+            ("state", "in", ("purchase", "done")),
+            ("date_approve", ">=", start),
+            ("date_approve", "<", end),
+        ], "amount_total")
+
+    @api.model
+    def _bbl_manual_rows(self, date_from, date_to, company_ids):
+        """Movimientos manuales publicados del período agrupados por (tipo, categoría)."""
+        return self.env["bbl.move"].sudo()._read_group(
+            [
+                ("company_id", "in", company_ids),
+                ("state", "=", "posted"),
+                ("date", ">=", date_from),
+                ("date", "<=", date_to),
+            ],
+            groupby=["move_type", "category_id"],
+            aggregates=["amount:sum"],
+        )
+
+    @api.model
+    def get_summary(self, date_from, date_to, company_ids):
+        """Resumen de ganancia del período: totales, desgloses, cobros sin cuenta y saldos."""
+        income_by_origin = self._bbl_income_sources(date_from, date_to, company_ids)
+        expense_by_category = []
+        purchases = self._bbl_purchases(date_from, date_to, company_ids)
+        if purchases:
+            expense_by_category.append({"key": "purchases", "label": "Compras de inventario", "amount": purchases})
+        withdrawals = adjustments = 0.0
+        for move_type, category, amount in self._bbl_manual_rows(date_from, date_to, company_ids):
+            amount = amount or 0.0
+            row = {"key": f"cat_{category.id}", "label": category.name, "amount": amount}
+            if move_type == "income":
+                income_by_origin.append(row)
+            elif move_type == "expense":
+                expense_by_category.append(row)
+            elif move_type == "withdrawal":
+                withdrawals += amount
+            elif move_type == "adjustment":
+                adjustments += amount
+        income = sum(row["amount"] for row in income_by_origin)
+        expense = sum(row["amount"] for row in expense_by_category)
+        net = income - expense
+        accounts = self.env["bbl.account"].sudo().search([("company_id", "in", company_ids)])
+        return {
+            "income": income,
+            "expense": expense,
+            "net": net,
+            "withdrawals": withdrawals,
+            "adjustments": adjustments,
+            "kept": net - withdrawals,
+            "income_by_origin": sorted(income_by_origin, key=lambda r: r["amount"], reverse=True),
+            "expense_by_category": sorted(expense_by_category, key=lambda r: r["amount"], reverse=True),
+            "unmapped": self._bbl_unmapped(date_from, date_to, company_ids),
+            "accounts": [
+                {"id": acc.id, "name": acc.name, "account_type": acc.account_type, "balance": acc.balance}
+                for acc in accounts
+            ],
+        }
+
+    @api.model
+    def get_dashboard(self, date_from, date_to, company_ids):
+        """Resumen actual más totales y variación % contra el período anterior de igual largo."""
+        current = self.get_summary(date_from, date_to, company_ids)
+        days = (date_to - date_from).days + 1
+        prev_to = date_from - timedelta(days=1)
+        prev_from = prev_to - timedelta(days=days - 1)
+        prev = self.get_summary(prev_from, prev_to, company_ids)
+        keys = ("income", "expense", "net")
+        previous = {key: prev[key] for key in keys}
+        variation = {
+            key: round((current[key] - previous[key]) / abs(previous[key]) * 100, 1) if previous[key] else None
+            for key in keys
+        }
+        return {"current": current, "previous": previous, "variation": variation}
