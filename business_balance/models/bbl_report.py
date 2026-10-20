@@ -4,7 +4,10 @@ from datetime import datetime, time, timedelta
 
 import pytz
 
-from odoo import api, models
+from dateutil.relativedelta import relativedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError
 
 POS_DONE_STATES = ("paid", "done", "invoiced")
 DEFAULT_TZ = "America/Argentina/Buenos_Aires"
@@ -38,6 +41,13 @@ class BblReport(models.AbstractModel):
         return companies.filtered(flag).ids
 
     @api.model
+    def _bbl_scope(self, company_ids, flag, respect_switch):
+        """Compañías a leer: con el switch activo para ganancia/aviso, todas para saldos."""
+        if respect_switch:
+            return self._bbl_companies(company_ids, flag)
+        return list(company_ids)
+
+    @api.model
     def _bbl_sum(self, model, domain, field):
         """Suma de `field` sobre `model` con `domain`, leyendo con sudo."""
         rows = self.env[model].sudo()._read_group(domain, aggregates=[f"{field}:sum"])
@@ -62,12 +72,13 @@ class BblReport(models.AbstractModel):
         ], "amount_total")
 
     @api.model
-    def _bbl_pos_payment_domain(self, company_ids):
-        """Dominio base de pagos POS de órdenes cerradas en compañías con POS incluido."""
-        companies = self._bbl_companies(company_ids, "bbl_include_pos")
+    def _bbl_pos_payment_domain(self, company_ids, respect_switch=True):
+        """Pagos POS de órdenes cerradas con plata real (excluye "Cuenta de cliente", sin diario)."""
+        companies = self._bbl_scope(company_ids, "bbl_include_pos", respect_switch)
         return [
             ("company_id", "in", companies),
             ("pos_order_id.state", "in", POS_DONE_STATES),
+            ("payment_method_id.journal_id", "!=", False),
         ]
 
     # ------------------------------------------------------------------
@@ -90,9 +101,9 @@ class BblReport(models.AbstractModel):
         ], "amount_total_signed")
 
     @api.model
-    def _bbl_customer_payment_domain(self, company_ids):
+    def _bbl_customer_payment_domain(self, company_ids, respect_switch=True):
         """Dominio base de cobros de clientes que no generó una sesión POS."""
-        companies = self._bbl_companies(company_ids, "bbl_include_invoices")
+        companies = self._bbl_scope(company_ids, "bbl_include_invoices", respect_switch)
         return [
             ("company_id", "in", companies),
             ("payment_type", "=", "inbound"),
@@ -111,9 +122,9 @@ class BblReport(models.AbstractModel):
         return [model for model in CHECKING_PAYMENT_MODELS if model in self.env]
 
     @api.model
-    def _bbl_checking_rows(self, company_ids, date_from=None, date_to=None):
+    def _bbl_checking_rows(self, company_ids, date_from=None, date_to=None, respect_switch=True):
         """Pagos publicados de cuenta corriente agrupados por (compañía, medio de pago)."""
-        companies = self._bbl_companies(company_ids, "bbl_include_checking")
+        companies = self._bbl_scope(company_ids, "bbl_include_checking", respect_switch)
         totals = defaultdict(float)
         if not companies:
             return totals
@@ -154,17 +165,21 @@ class BblReport(models.AbstractModel):
 
     @api.model
     def _bbl_account_inflows(self, accounts):
-        """Cobros automáticos por cuenta de dinero desde su fecha de apertura."""
+        """Cobros automáticos por cuenta de dinero desde su fecha de apertura.
+
+        Los switches de Ajustes no aplican acá: definen qué suma a la ganancia,
+        no la plata que efectivamente entró a cada cuenta.
+        """
         inflows = defaultdict(float)
         for account in accounts.sudo():
-            if not account.id:
+            if not account.id or not account.opening_date:
                 continue
             start = self._bbl_utc(account.opening_date)
             methods = self.env["pos.payment.method"].sudo().with_context(active_test=False).search(
                 [("bbl_account_id", "=", account.id)]
             )
             if methods:
-                inflows[account.id] += self._bbl_sum("pos.payment", self._bbl_pos_payment_domain(account.company_id.ids) + [
+                inflows[account.id] += self._bbl_sum("pos.payment", self._bbl_pos_payment_domain(account.company_id.ids, respect_switch=False) + [
                     ("payment_method_id", "in", methods.ids),
                     ("payment_date", ">=", start),
                 ], "amount")
@@ -172,12 +187,12 @@ class BblReport(models.AbstractModel):
                 [("bbl_account_id", "=", account.id)]
             )
             if journals:
-                inflows[account.id] += self._bbl_sum("account.payment", self._bbl_customer_payment_domain(account.company_id.ids) + [
+                inflows[account.id] += self._bbl_sum("account.payment", self._bbl_customer_payment_domain(account.company_id.ids, respect_switch=False) + [
                     ("journal_id", "in", journals.ids),
                     ("date", ">=", account.opening_date),
                 ], "amount_company_currency_signed")
             company = account.company_id
-            for (_company_id, method), amount in self._bbl_checking_rows(company.ids, account.opening_date).items():
+            for (_company_id, method), amount in self._bbl_checking_rows(company.ids, account.opening_date, respect_switch=False).items():
                 if company._bbl_method_account(method) == account:
                     inflows[account.id] += amount
         return dict(inflows)
@@ -237,8 +252,16 @@ class BblReport(models.AbstractModel):
         )
 
     @api.model
+    def _bbl_allowed_companies(self, company_ids):
+        """Valida el grupo Balance y recorta las compañías a las del usuario (las lecturas van con sudo)."""
+        if not self.env.su and not self.env.user.has_group("business_balance.group_bbl_user"):
+            raise AccessError(_("No tenés permisos para ver el Balance."))
+        return [cid for cid in company_ids if self.env.su or cid in self.env.user.company_ids.ids]
+
+    @api.model
     def get_summary(self, date_from, date_to, company_ids):
         """Resumen de ganancia del período: totales, desgloses, cobros sin cuenta y saldos."""
+        company_ids = self._bbl_allowed_companies(company_ids)
         income_by_origin = self._bbl_income_sources(date_from, date_to, company_ids)
         expense_by_category = []
         purchases = self._bbl_purchases(date_from, date_to, company_ids)
@@ -277,12 +300,33 @@ class BblReport(models.AbstractModel):
         }
 
     @api.model
-    def get_dashboard(self, date_from, date_to, company_ids):
-        """Resumen actual más totales y variación % contra el período anterior de igual largo."""
+    def _bbl_previous_range(self, date_from, date_to, today):
+        """Período de comparación con los mismos días transcurridos.
+
+        Si el rango son meses calendario completos, se compara contra los meses
+        calendario anteriores; si no, contra los días inmediatamente previos.
+        En ambos casos, si el rango termina en el futuro, se comparan solo los
+        días que ya pasaron (el 20 de octubre se compara contra el 1-20 de septiembre).
+        """
+        effective_to = min(date_to, max(today, date_from))
+        elapsed = (effective_to - date_from).days
+        is_full_months = date_from.day == 1 and (date_to + timedelta(days=1)).day == 1
+        if is_full_months:
+            delta = relativedelta(date_to + timedelta(days=1), date_from)
+            months = delta.years * 12 + delta.months
+            prev_from = date_from - relativedelta(months=months)
+            prev_to = min(prev_from + timedelta(days=elapsed), date_from - timedelta(days=1))
+        else:
+            prev_to = date_from - timedelta(days=1)
+            prev_from = prev_to - timedelta(days=elapsed)
+        return prev_from, prev_to
+
+    @api.model
+    def get_dashboard(self, date_from, date_to, company_ids, today=None):
+        """Resumen actual más totales y variación % contra el período anterior comparable."""
         current = self.get_summary(date_from, date_to, company_ids)
-        days = (date_to - date_from).days + 1
-        prev_to = date_from - timedelta(days=1)
-        prev_from = prev_to - timedelta(days=days - 1)
+        today = today or fields.Date.context_today(self)
+        prev_from, prev_to = self._bbl_previous_range(date_from, date_to, today)
         prev = self.get_summary(prev_from, prev_to, company_ids)
         keys = ("income", "expense", "net")
         previous = {key: prev[key] for key in keys}

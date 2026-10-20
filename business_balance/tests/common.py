@@ -42,7 +42,7 @@ class BblCommon(AccountTestInvoicingCommon):
 
     @classmethod
     def _setup_pos(cls):
-        """Medios de pago (efectivo mapeado a Caja, tarjeta sin cuenta), config y sesión abierta."""
+        """Medios de pago (efectivo mapeado a Caja, tarjeta sin cuenta, cuenta de cliente), config y sesión."""
         PaymentMethod = cls.env["pos.payment.method"]
         cls.pm_cash = PaymentMethod.create({
             "name": "Efectivo BBL",
@@ -55,10 +55,12 @@ class BblCommon(AccountTestInvoicingCommon):
             "journal_id": cls.company_data["default_journal_bank"].id,
             "company_id": cls.company.id,
         })
+        # Sin diario = "Cuenta de cliente" (pay_later): no es plata cobrada.
+        cls.pm_later = PaymentMethod.create({"name": "Cuenta de cliente BBL", "company_id": cls.company.id})
         cls.pos_config = cls.env["pos.config"].create({
             "name": "POS BBL",
             "company_id": cls.company.id,
-            "payment_method_ids": [(6, 0, (cls.pm_cash | cls.pm_card).ids)],
+            "payment_method_ids": [(6, 0, (cls.pm_cash | cls.pm_card | cls.pm_later).ids)],
         })
         cls.pos_session = cls.env["pos.session"].create({
             "config_id": cls.pos_config.id,

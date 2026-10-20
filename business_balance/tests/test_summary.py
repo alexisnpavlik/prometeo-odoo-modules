@@ -67,7 +67,7 @@ class TestBblSummary(BblCommon):
     def test_previous_period_variation(self):
         self._move("income", 1000, category_id=self.cat_other_income.id, date="2026-09-10")
         self._move("income", 1500, category_id=self.cat_other_income.id, date="2026-10-10")
-        d = self.env["bbl.report"].get_dashboard(date(2026, 10, 1), date(2026, 10, 31), [self.company.id])
+        d = self.env["bbl.report"].get_dashboard(date(2026, 10, 1), date(2026, 10, 31), [self.company.id], today=date(2026, 11, 5))
         self.assertEqual(d["previous"]["income"], 1000)
         self.assertEqual(d["variation"]["income"], 50.0)
         self.assertIsNone(d["variation"]["expense"])
@@ -87,3 +87,17 @@ class TestBblSummary(BblCommon):
         s = self._summary()
         self.assertEqual(s["expense"], 0)
         self.assertNotIn(acc.id, [row["id"] for row in s["accounts"]])
+
+    def test_month_in_progress_compares_same_elapsed_days(self):
+        self._move("income", 1000, category_id=self.cat_other_income.id, date="2026-09-10")
+        self._move("income", 7000, category_id=self.cat_other_income.id, date="2026-09-25")
+        self._move("income", 1500, category_id=self.cat_other_income.id, date="2026-10-10")
+        d = self.env["bbl.report"].get_dashboard(date(2026, 10, 1), date(2026, 10, 31), [self.company.id], today=date(2026, 10, 20))
+        self.assertEqual(d["previous"]["income"], 1000)  # 1/9 a 20/9
+        self.assertEqual(d["variation"]["income"], 50.0)
+
+    def test_full_month_compares_previous_calendar_month(self):
+        self._move("income", 1000, category_id=self.cat_other_income.id, date="2026-08-31")
+        self._move("income", 2000, category_id=self.cat_other_income.id, date="2026-09-30")
+        d = self.env["bbl.report"].get_dashboard(date(2026, 10, 1), date(2026, 10, 31), [self.company.id], today=date(2026, 11, 5))
+        self.assertEqual(d["previous"]["income"], 2000)  # septiembre calendario

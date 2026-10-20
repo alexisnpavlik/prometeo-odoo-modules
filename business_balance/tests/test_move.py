@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
-from odoo.exceptions import UserError, ValidationError
-from odoo.tests import new_test_user, tagged
+from datetime import date
+
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tests import Form, new_test_user, tagged
 
 from .common import BblCommon
 
@@ -72,3 +74,25 @@ class TestBblMove(BblCommon):
         action = self.env["bbl.move"].with_context(bbl_move_type="expense").action_new_move()
         self.assertEqual(action["context"]["default_move_type"], "expense")
         self.assertEqual(action["res_model"], "bbl.move")
+
+    def test_change_type_clears_hidden_fields(self):
+        form = Form(self.env["bbl.move"])
+        form.move_type = "expense"
+        form.account_id = self.cash
+        form.category_id = self.cat_rent
+        form.amount = 100
+        form.move_type = "withdrawal"
+        move = form.save()
+        self.assertFalse(move.category_id)
+        self.assertEqual(self.cash.balance, 900)
+
+    def test_report_requires_group(self):
+        user = new_test_user(self.env, login="bbl_nogroup_rep", groups="base.group_user",
+                             company_id=self.company.id, company_ids=[self.company.id])
+        with self.assertRaises(AccessError):
+            self.env["bbl.report"].with_user(user).get_summary(date(2026, 10, 1), date(2026, 10, 31), [self.company.id])
+
+    def test_balance_without_opening_date_in_form(self):
+        self._move("withdrawal", 100)
+        draft = self.env["bbl.account"].new({"opening_date": False}, origin=self.cash)
+        self.assertEqual(draft.balance, 900)

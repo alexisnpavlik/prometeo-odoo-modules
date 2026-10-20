@@ -64,6 +64,16 @@ class BblMove(models.Model):
             raise UserError(_("Los movimientos no se borran: anulalos."))
         return super().unlink()
 
+    @api.onchange("move_type")
+    def _onchange_move_type(self):
+        """Limpia los campos que el tipo elegido no usa (quedarían ocultos y bloquearían el guardado)."""
+        if self.move_type not in ("income", "expense"):
+            self.category_id = False
+        elif self.category_id and self.category_id.category_type != self.move_type:
+            self.category_id = False
+        if self.move_type != "transfer":
+            self.dest_account_id = False
+
     @api.model
     def action_new_move(self):
         """Abre el formulario de un movimiento nuevo del tipo indicado en el contexto."""

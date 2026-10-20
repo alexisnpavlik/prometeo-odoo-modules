@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from datetime import date
 
+from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 
 from .common import BblCommon
@@ -48,3 +49,22 @@ class TestBblSourcePos(BblCommon):
     def test_pos_before_opening_not_in_balance(self):
         self._pos_order(800, self.pm_cash, "2025-12-15 15:00:00")
         self.assertEqual(self.cash.balance, 1000)
+
+    def test_pay_later_not_unmapped_nor_mappable(self):
+        pm_later = self.pm_later
+        self._pos_order(400, pm_later, "2026-10-05 15:00:00")
+        self.assertEqual(self._sources()["pos"], 400)
+        self.assertEqual(self.env["bbl.report"]._bbl_unmapped(OCT_FROM, OCT_TO, [self.company.id]), 0)
+        # Odoo no deja editar medios de una sesión abierta: la restricción se prueba en uno suelto.
+        with self.assertRaises(ValidationError):
+            self.env["pos.payment.method"].create({
+                "name": "Fiado suelto BBL",
+                "company_id": self.company.id,
+                "bbl_account_id": self.cash.id,
+            })
+
+    def test_pos_switch_off_keeps_balance(self):
+        self._pos_order(800, self.pm_cash, "2026-10-05 15:00:00")
+        self.company.bbl_include_pos = False
+        self.cash.invalidate_recordset(["balance"])
+        self.assertEqual(self.cash.balance, 1800)
