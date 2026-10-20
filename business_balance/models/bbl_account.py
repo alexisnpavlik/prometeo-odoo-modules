@@ -58,13 +58,18 @@ class BblAccount(models.Model):
         "incoming_move_ids.amount", "incoming_move_ids.state", "incoming_move_ids.date",
     )
     def _compute_balance(self):
-        """Saldo = saldo inicial + movimientos manuales desde la fecha de apertura."""
+        """Saldo = saldo inicial + movimientos manuales + cobros automáticos desde la apertura."""
+        inflows = self.env["bbl.report"]._bbl_account_inflows(self)
         for account in self:
             moves = (account.move_ids | account.incoming_move_ids).filtered(
                 lambda m: m.date >= account.opening_date
             )
             flows = moves._bbl_signed_flows()
-            account.balance = account.opening_balance + flows.get(account.id, 0.0)
+            account.balance = (
+                account.opening_balance
+                + flows.get(account.id, 0.0)
+                + inflows.get(account.id, 0.0)
+            )
 
     def action_open_adjust(self):
         """Abre el asistente para ajustar el saldo al monto contado."""

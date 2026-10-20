@@ -40,6 +40,52 @@ class BblCommon(AccountTestInvoicingCommon):
             company_ids=[cls.company.id],
         )
 
+    @classmethod
+    def _setup_pos(cls):
+        """Medios de pago (efectivo mapeado a Caja, tarjeta sin cuenta), config y sesión abierta."""
+        PaymentMethod = cls.env["pos.payment.method"]
+        cls.pm_cash = PaymentMethod.create({
+            "name": "Efectivo BBL",
+            "journal_id": cls.company_data["default_journal_cash"].id,
+            "company_id": cls.company.id,
+            "bbl_account_id": cls.cash.id,
+        })
+        cls.pm_card = PaymentMethod.create({
+            "name": "Tarjeta BBL",
+            "journal_id": cls.company_data["default_journal_bank"].id,
+            "company_id": cls.company.id,
+        })
+        cls.pos_config = cls.env["pos.config"].create({
+            "name": "POS BBL",
+            "company_id": cls.company.id,
+            "payment_method_ids": [(6, 0, (cls.pm_cash | cls.pm_card).ids)],
+        })
+        cls.pos_session = cls.env["pos.session"].create({
+            "config_id": cls.pos_config.id,
+            "user_id": cls.env.uid,
+        })
+
+    def _pos_order(self, amount, method, date_order):
+        """Orden POS pagada con un único pago, sin pasar por el flujo de pago."""
+        order = self.env["pos.order"].create({
+            "session_id": self.pos_session.id,
+            "company_id": self.company.id,
+            "date_order": date_order,
+            "amount_total": amount,
+            "amount_paid": amount,
+            "amount_tax": 0,
+            "amount_return": 0,
+            "lines": [],
+        })
+        self.env["pos.payment"].create({
+            "pos_order_id": order.id,
+            "payment_method_id": method.id,
+            "amount": amount,
+            "payment_date": date_order,
+        })
+        order.state = "paid"
+        return order
+
     def _move(self, move_type, amount, account=None, date="2026-10-10", **vals):
         """Crea un movimiento manual en la Caja (o la cuenta indicada)."""
         return self.env["bbl.move"].create({

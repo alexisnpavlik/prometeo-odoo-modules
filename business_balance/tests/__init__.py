@@ -3,3 +3,4 @@ from . import test_install
 from . import test_move
 from . import test_adjust
 from . import test_settings
+from . import test_source_pos
