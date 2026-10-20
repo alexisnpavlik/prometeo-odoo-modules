@@ -7,11 +7,11 @@
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
                 <app string="Balance" name="business_balance" groups="business_balance.group_bbl_user">
-                    <field name="bbl_has_checking" invisible="1"/>
-                    <field name="bbl_has_purchase" invisible="1"/>
                     <block title="Fuentes automáticas" name="bbl_sources">
                         <setting string="Ventas POS" help="Las ventas del punto de venta suman a los ingresos.">
                             <field name="bbl_include_pos"/>
+                            <field name="bbl_has_checking" invisible="1"/>
+                            <field name="bbl_has_purchase" invisible="1"/>
                         </setting>
                         <setting string="Facturas fuera del POS" help="Las facturas de cliente que no vienen del POS suman a los ingresos.">
                             <field name="bbl_include_invoices"/>

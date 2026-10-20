@@ -64,6 +64,21 @@ class BblMove(models.Model):
             raise UserError(_("Los movimientos no se borran: anulalos."))
         return super().unlink()
 
+    @api.model
+    def action_new_move(self):
+        """Abre el formulario de un movimiento nuevo del tipo indicado en el contexto."""
+        move_type = self.env.context.get("bbl_move_type", "expense")
+        label = dict(MOVE_TYPES).get(move_type, "Movimiento")
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Nuevo: %s", label),
+            "res_model": "bbl.move",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "current",
+            "context": {"default_move_type": move_type},
+        }
+
     def action_cancel(self):
         """Anula el movimiento; queda en el historial y deja de contar."""
         self.filtered(lambda m: m.state == "posted").write({"state": "cancel"})

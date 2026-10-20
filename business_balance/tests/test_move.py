@@ -67,3 +67,8 @@ class TestBblMove(BblCommon):
         self.assertTrue(
             move.message_ids.tracking_value_ids.filtered(lambda t: t.field_id.name == "amount")
         )
+
+    def test_action_new_move(self):
+        action = self.env["bbl.move"].with_context(bbl_move_type="expense").action_new_move()
+        self.assertEqual(action["context"]["default_move_type"], "expense")
+        self.assertEqual(action["res_model"], "bbl.move")

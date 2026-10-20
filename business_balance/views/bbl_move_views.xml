@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="bbl_move_view_list" model="ir.ui.view">
+        <field name="name">bbl.move.list</field>
+        <field name="model">bbl.move</field>
+        <field name="arch" type="xml">
+            <list string="Movimientos" decoration-muted="state == 'cancel'">
+                <header>
+                    <button name="action_new_move" type="object" string="Gasto" class="btn-primary" display="always" context="{'bbl_move_type': 'expense'}"/>
+                    <button name="action_new_move" type="object" string="Ingreso" class="btn-secondary" display="always" context="{'bbl_move_type': 'income'}"/>
+                    <button name="action_new_move" type="object" string="Retiro" class="btn-secondary" display="always" context="{'bbl_move_type': 'withdrawal'}"/>
+                    <button name="action_new_move" type="object" string="Transferencia" class="btn-secondary" display="always" context="{'bbl_move_type': 'transfer'}"/>
+                </header>
+                <field name="date"/>
+                <field name="name"/>
+                <field name="move_type"/>
+                <field name="account_id"/>
+                <field name="dest_account_id" optional="show"/>
+                <field name="category_id"/>
+                <field name="note" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total"/>
+                <field name="user_id" optional="show" widget="many2one_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'posted'" decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="bbl_move_view_form" model="ir.ui.view">
+        <field name="name">bbl.move.form</field>
+        <field name="model">bbl.move</field>
+        <field name="arch" type="xml">
+            <form string="Movimiento">
+                <header>
+                    <button name="action_cancel" type="object" string="Anular" invisible="state != 'posted' or not id"
+                            confirm="¿Anular este movimiento? Queda en el historial pero deja de contar."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="move_type" readonly="state == 'cancel'"/>
+                            <field name="date" readonly="state == 'cancel'"/>
+                            <field name="account_id" readonly="state == 'cancel'" options="{'no_create': True}"/>
+                            <field name="dest_account_id" invisible="move_type != 'transfer'" required="move_type == 'transfer'"
+                                   readonly="state == 'cancel'" options="{'no_create': True}"/>
+                            <field name="category_id" invisible="move_type not in ('income', 'expense')"
+                                   required="move_type in ('income', 'expense')" readonly="state == 'cancel'"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount" readonly="state == 'cancel'"/>
+                            <field name="user_id" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Detalle (opcional)" readonly="state == 'cancel'"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="bbl_move_view_search" model="ir.ui.view">
+        <field name="name">bbl.move.search</field>
+        <field name="model">bbl.move</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="account_id"/>
+                <field name="category_id"/>
+                <field name="note"/>
+                <filter name="type_expense" string="Gastos" domain="[('move_type', '=', 'expense')]"/>
+                <filter name="type_income" string="Ingresos" domain="[('move_type', '=', 'income')]"/>
+                <filter name="type_withdrawal" string="Retiros" domain="[('move_type', '=', 'withdrawal')]"/>
+                <filter name="type_adjustment" string="Ajustes" domain="[('move_type', '=', 'adjustment')]"/>
+                <filter name="type_transfer" string="Transferencias" domain="[('move_type', '=', 'transfer')]"/>
+                <separator/>
+                <filter name="this_month" string="Este mes" date="date" default_period="month"/>
+                <filter name="date" string="Fecha" date="date"/>
+                <separator/>
+                <filter name="posted" string="Publicados" domain="[('state', '=', 'posted')]"/>
+                <filter name="cancelled" string="Anulados" domain="[('state', '=', 'cancel')]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_type" string="Tipo" context="{'group_by': 'move_type'}"/>
+                    <filter name="group_account" string="Cuenta" context="{'group_by': 'account_id'}"/>
+                    <filter name="group_category" string="Categoría" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_month" string="Mes" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_bbl_move" model="ir.actions.act_window">
+        <field name="name">Movimientos</field>
+        <field name="res_model">bbl.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_posted': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Cargá tu primer gasto</p>
+            <p>Usá los botones Gasto, Ingreso, Retiro o Transferencia de arriba.</p>
+        </field>
+    </record>
+</odoo>

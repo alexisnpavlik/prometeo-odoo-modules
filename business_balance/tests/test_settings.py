@@ -26,3 +26,9 @@ class TestBblSettings(BblCommon):
     def test_mapping_fields_exist(self):
         self.assertIn("bbl_account_id", self.env["pos.payment.method"]._fields)
         self.assertIn("bbl_account_id", self.env["account.journal"]._fields)
+
+    def test_module_flags_in_form_onchange(self):
+        spec = {"company_id": {}, "bbl_has_checking": {}, "bbl_has_purchase": {}}
+        values = self.env["res.config.settings"].with_company(self.company).onchange({}, [], spec)["value"]
+        self.assertEqual(values["bbl_has_purchase"], "purchase.order" in self.env)
+        self.assertEqual(values["bbl_has_checking"], "cca.payment" in self.env or "caw.payment" in self.env)

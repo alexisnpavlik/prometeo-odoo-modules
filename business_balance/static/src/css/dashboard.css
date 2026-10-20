@@ -50,6 +50,7 @@
     padding: 6px 12px;
     font-size: 13px;
 }
+.bbl-dashboard-wrap .bbl-input { width: auto; flex: 0 0 auto; max-width: 240px; }
 .bbl-dashboard-wrap .bbl-chip { cursor: pointer; }
 .bbl-dashboard-wrap .bbl-chip.active { border-color: var(--bbl-accent); color: var(--bbl-accent); }
 .bbl-dashboard-wrap .bbl-kpis {
@@ -141,4 +142,5 @@
     .bbl-dashboard-wrap .bbl-chart-box { height: 220px; }
     .bbl-dashboard-wrap .bbl-input,
     .bbl-dashboard-wrap select { font-size: 16px; }
+    .bbl-dashboard-wrap .bbl-input { flex: 1 1 140px; max-width: none; }
 }

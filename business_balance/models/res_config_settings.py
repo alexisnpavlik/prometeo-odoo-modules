@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ResConfigSettings(models.TransientModel):
@@ -17,6 +17,7 @@ class ResConfigSettings(models.TransientModel):
     bbl_has_checking = fields.Boolean(compute="_compute_bbl_has_modules")
     bbl_has_purchase = fields.Boolean(compute="_compute_bbl_has_modules")
 
+    @api.depends("company_id")
     def _compute_bbl_has_modules(self):
         """Detecta si están instalados los módulos opcionales de cuenta corriente y compras."""
         has_checking = "cca.payment" in self.env or "caw.payment" in self.env

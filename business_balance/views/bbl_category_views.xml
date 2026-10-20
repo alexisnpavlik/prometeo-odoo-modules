@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="bbl_category_view_list" model="ir.ui.view">
+        <field name="name">bbl.category.list</field>
+        <field name="model">bbl.category</field>
+        <field name="arch" type="xml">
+            <list string="Categorías" editable="bottom">
+                <field name="name"/>
+                <field name="category_type"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_bbl_category" model="ir.actions.act_window">
+        <field name="name">Categorías</field>
+        <field name="res_model">bbl.category</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

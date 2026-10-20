@@ -27,6 +27,10 @@
         "views/pos_payment_method_views.xml",
         "views/account_journal_views.xml",
         "views/dashboard_views.xml",
+        "views/bbl_account_views.xml",
+        "views/bbl_category_views.xml",
+        "views/bbl_move_views.xml",
+        "views/menu_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

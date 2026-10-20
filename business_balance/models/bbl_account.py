@@ -82,3 +82,15 @@ class BblAccount(models.Model):
             "target": "new",
             "context": {"default_account_id": self.id},
         }
+
+    def action_open_moves(self):
+        """Lista de movimientos de la cuenta (como origen o destino)."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.name,
+            "res_model": "bbl.move",
+            "view_mode": "list,form",
+            "domain": ["|", ("account_id", "=", self.id), ("dest_account_id", "=", self.id)],
+            "context": {"default_account_id": self.id},
+        }
