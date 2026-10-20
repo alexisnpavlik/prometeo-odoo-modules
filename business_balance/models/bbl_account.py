@@ -43,14 +43,25 @@ class BblAccount(models.Model):
         help="Los movimientos y cobros anteriores a esta fecha no afectan el saldo.",
     )
     active = fields.Boolean(default=True, tracking=True)
+    move_ids = fields.One2many("bbl.move", "account_id", string="Movimientos")
+    incoming_move_ids = fields.One2many("bbl.move", "dest_account_id", string="Transferencias recibidas")
     balance = fields.Monetary(
         string="Saldo actual",
         currency_field="currency_id",
         compute="_compute_balance",
     )
 
-    @api.depends("opening_balance", "opening_date")
+    @api.depends(
+        "opening_balance",
+        "opening_date",
+        "move_ids.amount", "move_ids.state", "move_ids.date", "move_ids.move_type",
+        "incoming_move_ids.amount", "incoming_move_ids.state", "incoming_move_ids.date",
+    )
     def _compute_balance(self):
-        """Saldo = saldo inicial + movimientos desde la fecha de apertura."""
+        """Saldo = saldo inicial + movimientos manuales desde la fecha de apertura."""
         for account in self:
-            account.balance = account.opening_balance
+            moves = (account.move_ids | account.incoming_move_ids).filtered(
+                lambda m: m.date >= account.opening_date
+            )
+            flows = moves._bbl_signed_flows()
+            account.balance = account.opening_balance + flows.get(account.id, 0.0)

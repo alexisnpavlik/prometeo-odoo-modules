@@ -20,6 +20,7 @@
     "data": [
         "security/security.xml",
         "security/ir.model.access.csv",
+        "data/ir_sequence.xml",
         "data/bbl_category_data.xml",
     ],
     "installable": True,
