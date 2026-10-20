@@ -1,0 +1,57 @@
+# -*- coding: utf-8 -*-
+from datetime import date
+
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.tests import new_test_user, tagged
+
+
+@tagged("post_install", "-at_install")
+class BblCommon(AccountTestInvoicingCommon):
+    """Fixtures compartidos: compañía con plan de cuentas, cuentas de dinero y categorías."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.company_data["company"]
+        cls.env.user.groups_id = [(4, cls.env.ref("business_balance.group_bbl_user").id)]
+        cls.cash = cls.env["bbl.account"].create({
+            "name": "Caja",
+            "account_type": "cash",
+            "opening_balance": 1000,
+            "opening_date": "2026-01-01",
+            "company_id": cls.company.id,
+        })
+        cls.bank = cls.env["bbl.account"].create({
+            "name": "Banco",
+            "account_type": "bank",
+            "opening_balance": 0,
+            "opening_date": "2026-01-01",
+            "company_id": cls.company.id,
+        })
+        Category = cls.env["bbl.category"]
+        cls.cat_rent = Category.create({"name": "Alquiler Test", "category_type": "expense", "company_id": cls.company.id})
+        cls.cat_salary = Category.create({"name": "Sueldos Test", "category_type": "expense", "company_id": cls.company.id})
+        cls.cat_other_income = Category.create({"name": "Otros ingresos Test", "category_type": "income", "company_id": cls.company.id})
+        cls.bbl_user = new_test_user(
+            cls.env,
+            login="bbl_user",
+            groups="base.group_user,business_balance.group_bbl_user",
+            company_id=cls.company.id,
+            company_ids=[cls.company.id],
+        )
+
+    def _move(self, move_type, amount, account=None, date="2026-10-10", **vals):
+        """Crea un movimiento manual en la Caja (o la cuenta indicada)."""
+        return self.env["bbl.move"].create({
+            "move_type": move_type,
+            "amount": amount,
+            "account_id": (account or self.cash).id,
+            "date": date,
+            **vals,
+        })
+
+    def _summary(self, date_from="2026-10-01", date_to="2026-10-31"):
+        """Resumen de ganancia del período para la compañía de test."""
+        return self.env["bbl.report"].get_summary(
+            date.fromisoformat(date_from), date.fromisoformat(date_to), [self.company.id]
+        )

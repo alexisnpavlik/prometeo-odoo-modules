@@ -1,0 +1,28 @@
+# -*- coding: utf-8 -*-
+{
+    "name": "Balance del Negocio",
+    "version": "18.0.1.0.0",
+    "category": "Accounting",
+    "summary": "Registro de gastos, ingresos, retiros y ajustes de caja con dashboard de ganancia neta",
+    "description": """
+        Control de gestión propio: cuentas de dinero (caja, banco, billeteras), categorías
+        de ingreso y gasto, y movimientos manuales con historial.
+
+        El dashboard junta lo cargado a mano con las ventas POS, facturas, cobros de
+        cuenta corriente y compras para mostrar la ganancia neta del período.
+
+        No genera asientos contables ni toca la contabilidad fiscal.
+    """,
+    "author": "Alexis Medina",
+    "website": "alexis.medn@gmail.com",
+    "license": "LGPL-3",
+    "depends": ["base", "mail", "web", "point_of_sale"],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "data/bbl_category_data.xml",
+    ],
+    "installable": True,
+    "auto_install": False,
+    "application": True,
+}
