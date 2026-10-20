@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="bbl_account_journal_view_form" model="ir.ui.view">
+        <field name="name">account.journal.form.bbl</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet//field[@name='type']" position="after">
+                <field name="bbl_account_id" groups="business_balance.group_bbl_user" invisible="type not in ('cash', 'bank')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
