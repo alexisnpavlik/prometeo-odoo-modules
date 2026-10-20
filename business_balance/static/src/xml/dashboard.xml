@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="business_balance.DashboardTemplate">
+        <div t-attf-class="bbl-dashboard-wrap bbl-theme-{{ state.theme }}">
+            <div class="bbl-main">
+                <header class="bbl-header">
+                    <div class="bbl-title">
+                        <h1>Balance del Negocio</h1>
+                        <span class="bbl-subtitle">Ganancia neta, gastos y dinero disponible</span>
+                    </div>
+                    <div class="bbl-filters">
+                        <div class="bbl-presets">
+                            <button t-attf-class="bbl-chip {{ state.preset === 'month' ? 'active' : '' }}" t-on-click="() => this.setPreset('month')">Este mes</button>
+                            <button t-attf-class="bbl-chip {{ state.preset === 'last_month' ? 'active' : '' }}" t-on-click="() => this.setPreset('last_month')">Mes anterior</button>
+                            <button t-attf-class="bbl-chip {{ state.preset === 'year' ? 'active' : '' }}" t-on-click="() => this.setPreset('year')">Este año</button>
+                        </div>
+                        <input type="date" class="bbl-input" t-att-value="state.startDate" t-on-change="(ev) => this.onDateChange('startDate', ev)"/>
+                        <input type="date" class="bbl-input" t-att-value="state.endDate" t-on-change="(ev) => this.onDateChange('endDate', ev)"/>
+                        <select class="bbl-input" t-on-change="onCompanyChange" t-if="state.companies.length > 1">
+                            <option value="all" t-att-selected="state.company === 'all'">Todas las empresas</option>
+                            <t t-foreach="state.companies" t-as="c" t-key="c.id">
+                                <option t-att-value="c.id" t-att-selected="state.company == c.id"><t t-esc="c.name"/></option>
+                            </t>
+                        </select>
+                        <button class="bbl-chip" t-on-click="toggleTheme" title="Cambiar tema">
+                            <i t-attf-class="fa {{ state.theme === 'dark' ? 'fa-sun-o' : 'fa-moon-o' }}"/>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="bbl-body" t-if="state.data">
+                    <t t-set="cur" t-value="state.data.current"/>
+
+                    <section class="bbl-kpis">
+                        <div class="bbl-card">
+                            <span class="bbl-label">Ingresos</span>
+                            <span class="bbl-value"><t t-esc="money(cur.income)"/></span>
+                            <span t-attf-class="bbl-var {{ variationClass('income') }}"><t t-esc="variation('income')"/></span>
+                        </div>
+                        <div class="bbl-card">
+                            <span class="bbl-label">Gastos</span>
+                            <span class="bbl-value"><t t-esc="money(cur.expense)"/></span>
+                            <span t-attf-class="bbl-var {{ variationClass('expense', true) }}"><t t-esc="variation('expense')"/></span>
+                        </div>
+                        <div t-attf-class="bbl-card bbl-card-net {{ cur.net >= 0 ? 'bbl-positive' : 'bbl-negative' }}">
+                            <span class="bbl-label">Ganancia neta</span>
+                            <span class="bbl-value"><t t-esc="money(cur.net)"/></span>
+                            <span t-attf-class="bbl-var {{ variationClass('net') }}"><t t-esc="variation('net')"/></span>
+                        </div>
+                    </section>
+
+                    <section class="bbl-strip">
+                        <div><span class="bbl-label">Ganancia neta</span><b><t t-esc="money(cur.net)"/></b></div>
+                        <div><span class="bbl-label">Retiros</span><b><t t-esc="money(cur.withdrawals)"/></b></div>
+                        <div><span class="bbl-label">Quedó en el negocio</span><b><t t-esc="money(cur.kept)"/></b></div>
+                        <div><span class="bbl-label">Diferencias de caja</span><b><t t-esc="money(cur.adjustments)"/></b></div>
+                    </section>
+
+                    <div class="bbl-warning" t-if="cur.unmapped > 0">
+                        <i class="fa fa-exclamation-triangle"/>
+                        Hay <b><t t-esc="money(cur.unmapped)"/></b> en cobros sin cuenta asignada.
+                        Asigná una cuenta en el medio de pago o en Ajustes › Balance.
+                    </div>
+
+                    <section class="bbl-charts">
+                        <div class="bbl-panel">
+                            <h3>Ingresos por origen</h3>
+                            <div class="bbl-chart-box">
+                                <canvas t-ref="incomeChart"/>
+                                <p class="bbl-chart-empty" t-if="!cur.income_by_origin.length">Sin ingresos en el período</p>
+                            </div>
+                        </div>
+                        <div class="bbl-panel">
+                            <h3>Gastos por categoría</h3>
+                            <div class="bbl-chart-box">
+                                <canvas t-ref="expenseChart"/>
+                                <p class="bbl-chart-empty" t-if="!cur.expense_by_category.length">Sin gastos en el período</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="bbl-panel">
+                        <h3>Saldos por cuenta</h3>
+                        <div class="bbl-accounts">
+                            <t t-foreach="cur.accounts" t-as="acc" t-key="acc.id">
+                                <div class="bbl-account">
+                                    <span class="bbl-account-name"><t t-esc="acc.name"/></span>
+                                    <span class="bbl-label"><t t-esc="accountType(acc.account_type)"/></span>
+                                    <span t-attf-class="bbl-value {{ acc.balance &lt; 0 ? 'bbl-down' : '' }}"><t t-esc="money(acc.balance)"/></span>
+                                </div>
+                            </t>
+                            <p class="bbl-label" t-if="!cur.accounts.length">Todavía no hay cuentas de dinero cargadas.</p>
+                        </div>
+                    </section>
+                </div>
+                <div class="bbl-loading" t-if="state.loading and !state.data">Cargando…</div>
+            </div>
+        </div>
+    </t>
+</templates>

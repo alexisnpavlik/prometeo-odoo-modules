@@ -26,7 +26,15 @@
         "views/res_config_settings_views.xml",
         "views/pos_payment_method_views.xml",
         "views/account_journal_views.xml",
+        "views/dashboard_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "business_balance/static/src/css/dashboard.css",
+            "business_balance/static/src/js/dashboard.js",
+            "business_balance/static/src/xml/dashboard.xml",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": True,
