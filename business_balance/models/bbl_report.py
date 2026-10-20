@@ -70,6 +70,37 @@ class BblReport(models.AbstractModel):
         ]
 
     # ------------------------------------------------------------------
+    # Facturas fuera del POS y cobros de clientes
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _bbl_invoice_income(self, date_from, date_to, company_ids):
+        """Facturas y notas de crédito de cliente publicadas que no vienen del POS."""
+        companies = self._bbl_companies(company_ids, "bbl_include_invoices")
+        if not companies:
+            return 0.0
+        return self._bbl_sum("account.move", [
+            ("company_id", "in", companies),
+            ("move_type", "in", ("out_invoice", "out_refund")),
+            ("state", "=", "posted"),
+            ("pos_order_ids", "=", False),
+            ("invoice_date", ">=", date_from),
+            ("invoice_date", "<=", date_to),
+        ], "amount_total_signed")
+
+    @api.model
+    def _bbl_customer_payment_domain(self, company_ids):
+        """Dominio base de cobros de clientes que no generó una sesión POS."""
+        companies = self._bbl_companies(company_ids, "bbl_include_invoices")
+        return [
+            ("company_id", "in", companies),
+            ("payment_type", "=", "inbound"),
+            ("partner_type", "=", "customer"),
+            ("state", "in", ("in_process", "paid")),
+            ("pos_session_id", "=", False),
+        ]
+
+    # ------------------------------------------------------------------
     # API usada por cuentas y dashboard
     # ------------------------------------------------------------------
 
@@ -78,6 +109,7 @@ class BblReport(models.AbstractModel):
         """Ingresos automáticos del período por origen; omite los orígenes en cero."""
         sources = [
             ("pos", "Ventas POS", self._bbl_pos_income(date_from, date_to, company_ids)),
+            ("invoices", "Facturas", self._bbl_invoice_income(date_from, date_to, company_ids)),
         ]
         return [
             {"key": key, "label": label, "amount": amount}
@@ -101,14 +133,28 @@ class BblReport(models.AbstractModel):
                     ("payment_method_id", "in", methods.ids),
                     ("payment_date", ">=", start),
                 ], "amount")
+            journals = self.env["account.journal"].sudo().with_context(active_test=False).search(
+                [("bbl_account_id", "=", account.id)]
+            )
+            if journals:
+                inflows[account.id] += self._bbl_sum("account.payment", self._bbl_customer_payment_domain(account.company_id.ids) + [
+                    ("journal_id", "in", journals.ids),
+                    ("date", ">=", account.opening_date),
+                ], "amount_company_currency_signed")
         return dict(inflows)
 
     @api.model
     def _bbl_unmapped(self, date_from, date_to, company_ids):
         """Cobros del período cuyo medio de pago no tiene cuenta de dinero asignada."""
         start, end = self._bbl_bounds(date_from, date_to)
-        return self._bbl_sum("pos.payment", self._bbl_pos_payment_domain(company_ids) + [
+        unmapped = self._bbl_sum("pos.payment", self._bbl_pos_payment_domain(company_ids) + [
             ("payment_method_id.bbl_account_id", "=", False),
             ("payment_date", ">=", start),
             ("payment_date", "<", end),
         ], "amount")
+        unmapped += self._bbl_sum("account.payment", self._bbl_customer_payment_domain(company_ids) + [
+            ("journal_id.bbl_account_id", "=", False),
+            ("date", ">=", date_from),
+            ("date", "<=", date_to),
+        ], "amount_company_currency_signed")
+        return unmapped
