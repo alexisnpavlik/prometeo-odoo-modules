@@ -65,3 +65,15 @@ class BblAccount(models.Model):
             )
             flows = moves._bbl_signed_flows()
             account.balance = account.opening_balance + flows.get(account.id, 0.0)
+
+    def action_open_adjust(self):
+        """Abre el asistente para ajustar el saldo al monto contado."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Ajustar saldo",
+            "res_model": "bbl.adjust.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_account_id": self.id},
+        }

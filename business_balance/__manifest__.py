@@ -22,6 +22,7 @@
         "security/ir.model.access.csv",
         "data/ir_sequence.xml",
         "data/bbl_category_data.xml",
+        "views/bbl_adjust_wizard_views.xml",
     ],
     "installable": True,
     "auto_install": False,
