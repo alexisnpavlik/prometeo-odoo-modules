@@ -8,6 +8,7 @@ from odoo import api, models
 
 POS_DONE_STATES = ("paid", "done", "invoiced")
 DEFAULT_TZ = "America/Argentina/Buenos_Aires"
+CHECKING_PAYMENT_MODELS = ("cca.payment", "caw.payment")
 
 
 class BblReport(models.AbstractModel):
@@ -101,6 +102,39 @@ class BblReport(models.AbstractModel):
         ]
 
     # ------------------------------------------------------------------
+    # Cobros de cuenta corriente (módulos opcionales)
+    # ------------------------------------------------------------------
+
+    @api.model
+    def _bbl_checking_models(self):
+        """Modelos de pago de cuenta corriente instalados."""
+        return [model for model in CHECKING_PAYMENT_MODELS if model in self.env]
+
+    @api.model
+    def _bbl_checking_rows(self, company_ids, date_from=None, date_to=None):
+        """Pagos publicados de cuenta corriente agrupados por (compañía, medio de pago)."""
+        companies = self._bbl_companies(company_ids, "bbl_include_checking")
+        totals = defaultdict(float)
+        if not companies:
+            return totals
+        for model in self._bbl_checking_models():
+            domain = [("company_id", "in", companies), ("state", "=", "posted")]
+            if date_from:
+                domain.append(("date", ">=", date_from))
+            if date_to:
+                domain.append(("date", "<=", date_to))
+            for company, method, amount in self.env[model].sudo()._read_group(
+                domain, groupby=["company_id", "payment_method"], aggregates=["amount:sum"]
+            ):
+                totals[(company.id, method)] += amount or 0.0
+        return totals
+
+    @api.model
+    def _bbl_checking_income(self, date_from, date_to, company_ids):
+        """Total cobrado en cuenta corriente en el período."""
+        return sum(self._bbl_checking_rows(company_ids, date_from, date_to).values())
+
+    # ------------------------------------------------------------------
     # API usada por cuentas y dashboard
     # ------------------------------------------------------------------
 
@@ -110,6 +144,7 @@ class BblReport(models.AbstractModel):
         sources = [
             ("pos", "Ventas POS", self._bbl_pos_income(date_from, date_to, company_ids)),
             ("invoices", "Facturas", self._bbl_invoice_income(date_from, date_to, company_ids)),
+            ("checking", "Cuenta corriente", self._bbl_checking_income(date_from, date_to, company_ids)),
         ]
         return [
             {"key": key, "label": label, "amount": amount}
@@ -141,6 +176,10 @@ class BblReport(models.AbstractModel):
                     ("journal_id", "in", journals.ids),
                     ("date", ">=", account.opening_date),
                 ], "amount_company_currency_signed")
+            company = account.company_id
+            for (_company_id, method), amount in self._bbl_checking_rows(company.ids, account.opening_date).items():
+                if company._bbl_method_account(method) == account:
+                    inflows[account.id] += amount
         return dict(inflows)
 
     @api.model
@@ -157,4 +196,8 @@ class BblReport(models.AbstractModel):
             ("date", ">=", date_from),
             ("date", "<=", date_to),
         ], "amount_company_currency_signed")
+        companies = self.env["res.company"].sudo().browse(company_ids)
+        for (company_id, method), amount in self._bbl_checking_rows(company_ids, date_from, date_to).items():
+            if not companies.browse(company_id)._bbl_method_account(method):
+                unmapped += amount
         return unmapped
