@@ -16,6 +16,7 @@ class TestBblSourceInvoices(BblCommon):
     def setUpClass(cls):
         super().setUpClass()
         cls._setup_pos()
+        cls.company.bbl_include_invoices = True
 
     def _sources(self):
         """Fuentes de ingreso de octubre como dict clave → monto."""

@@ -13,7 +13,7 @@
                             <field name="bbl_has_checking" invisible="1"/>
                             <field name="bbl_has_purchase" invisible="1"/>
                         </setting>
-                        <setting string="Facturas fuera del POS" help="Las facturas de cliente que no vienen del POS suman a los ingresos.">
+                        <setting string="Facturas fuera del POS" help="Las facturas de cliente que no vienen del POS suman a los ingresos. Dejalo apagado si facturás a mano ventas que ya cobraste en el POS: se contarían dos veces.">
                             <field name="bbl_include_invoices"/>
                         </setting>
                         <setting string="Cobros de cuenta corriente" help="Los pagos de clientes en cuenta corriente suman a los ingresos." invisible="not bbl_has_checking">

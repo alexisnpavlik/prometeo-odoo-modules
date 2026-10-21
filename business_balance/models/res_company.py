@@ -8,7 +8,7 @@ class ResCompany(models.Model):
     _inherit = "res.company"
 
     bbl_include_pos = fields.Boolean(string="Incluir ventas POS", default=True)
-    bbl_include_invoices = fields.Boolean(string="Incluir facturas fuera del POS", default=True)
+    bbl_include_invoices = fields.Boolean(string="Incluir facturas fuera del POS", default=False)
     bbl_include_checking = fields.Boolean(string="Incluir cobros de cuenta corriente", default=True)
     bbl_purchases_subtract = fields.Boolean(string="Las compras de inventario restan del balance", default=True)
     bbl_method_cash_account_id = fields.Many2one("bbl.account", string="Cuenta para Efectivo", domain="[('company_id', '=', id)]")

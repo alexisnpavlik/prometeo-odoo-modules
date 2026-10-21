@@ -9,8 +9,12 @@ class TestBblSettings(BblCommon):
     """Switches de fuentes y mapeo de medios de pago a cuentas."""
 
     def test_defaults_on(self):
-        for field in ["bbl_include_pos", "bbl_include_invoices", "bbl_include_checking", "bbl_purchases_subtract"]:
+        for field in ["bbl_include_pos", "bbl_include_checking", "bbl_purchases_subtract"]:
             self.assertTrue(self.company[field])
+
+    def test_invoices_off_by_default(self):
+        # Las facturas pueden ser ventas ya cobradas en el POS sin vínculo: sumarlas duplica ingresos.
+        self.assertFalse(self.company.bbl_include_invoices)
 
     def test_method_account(self):
         self.company.bbl_method_transfer_account_id = self.bank

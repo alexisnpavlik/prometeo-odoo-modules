@@ -134,7 +134,7 @@ Los movimientos anulados no cuentan.
 
 Sección **Balance** en Ajustes, con campos en `res.company` expuestos vía `res.config.settings` (mismo patrón que `checking_account_withdrawals`):
 - Incluir ventas POS (default: sí).
-- Incluir facturas fuera del POS (default: sí).
+- Incluir facturas fuera del POS (default: **no**). En `kiosco` hay facturas hechas a mano de ventas ya cobradas en el POS, sin vínculo con la orden: sumarlas duplica ingresos (decisión de Alexis, 2026-10-20).
 - Incluir cobros de cuenta corriente (default: sí; visible solo si el módulo está instalado), con el mapeo medio de pago → cuenta.
 - **Las compras de inventario restan del balance** (default: sí; visible solo si `purchase` está instalado).
 
