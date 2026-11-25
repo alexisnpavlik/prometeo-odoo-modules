@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_expiry_entry_user,expiry.entry.user,model_stock_expiry_entry,group_expiry_user,1,1,1,0
+access_expiry_entry_manager,expiry.entry.manager,model_stock_expiry_entry,group_expiry_manager,1,1,1,1
+access_expiry_entry_purchase,expiry.entry.purchase,model_stock_expiry_entry,purchase.group_purchase_user,1,1,1,1
+access_expiry_review_user,expiry.review.user,model_stock_expiry_review,group_expiry_user,1,0,1,0
+access_expiry_review_manager,expiry.review.manager,model_stock_expiry_review,group_expiry_manager,1,1,1,1
+access_expiry_review_purchase,expiry.review.purchase,model_stock_expiry_review,purchase.group_purchase_user,1,0,0,0

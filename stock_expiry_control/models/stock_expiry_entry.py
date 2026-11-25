@@ -1,0 +1,136 @@
+import logging
+from datetime import timedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
+
+
+class StockExpiryEntry(models.Model):
+    _name = "stock.expiry.entry"
+    _description = "Vencimiento de producto"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "expiry_date, id"
+    _rec_name = "product_id"
+
+    product_id = fields.Many2one("product.product", string="Producto", required=True, index=True, tracking=True)
+    company_id = fields.Many2one(
+        "res.company", string="Sucursal", required=True, index=True,
+        default=lambda self: self.env.company, tracking=True,
+    )
+    purchase_line_id = fields.Many2one("purchase.order.line", string="Línea de compra", index=True, ondelete="cascade")
+    purchase_id = fields.Many2one(related="purchase_line_id.order_id", string="Orden de compra", store=True, index=True)
+    partner_id = fields.Many2one(related="purchase_line_id.order_id.partner_id", string="Proveedor", store=True)
+    expiry_date = fields.Date(string="Vence", required=True, index=True, tracking=True)
+    qty_initial = fields.Float(string="Cantidad recibida", digits="Product Unit of Measure")
+    qty_remaining = fields.Float(string="Cantidad restante", digits="Product Unit of Measure", tracking=True)
+    state = fields.Selection(
+        [("open", "Abierto"), ("removed", "Retirado"), ("sold_out", "Agotado")],
+        string="Estado", default="open", required=True, index=True, tracking=True,
+    )
+    alert_reset = fields.Boolean(
+        string="Revisado antes de vencer",
+        help="Tras una revisión que deja unidades, la alerta vuelve recién el día del vencimiento.",
+    )
+    alert_date = fields.Date(
+        string="Revisar desde", compute="_compute_alert_date", store=True, index=True,
+    )
+    is_pending = fields.Boolean(string="Por revisar", compute="_compute_is_pending", search="_search_is_pending")
+    is_expired = fields.Boolean(string="Vencido", compute="_compute_is_expired")
+    review_ids = fields.One2many("stock.expiry.review", "entry_id", string="Revisiones")
+
+    @api.depends("expiry_date", "alert_reset", "company_id.expiry_alert_days")
+    def _compute_alert_date(self):
+        """Fecha desde la que la entrada aparece como pendiente de revisar."""
+        for entry in self:
+            if not entry.expiry_date:
+                entry.alert_date = False
+            elif entry.alert_reset:
+                entry.alert_date = entry.expiry_date
+            else:
+                entry.alert_date = entry.expiry_date - timedelta(days=entry.company_id.expiry_alert_days or 0)
+
+    def _today(self):
+        """Fecha de hoy en la zona horaria del usuario."""
+        return fields.Date.context_today(self)
+
+    def _compute_is_expired(self):
+        """Vencido = la fecha de vencimiento es hoy o ya pasó."""
+        today = self._today()
+        for entry in self:
+            entry.is_expired = bool(entry.expiry_date) and entry.expiry_date <= today
+
+    @api.model
+    def _pending_domain(self):
+        """Abiertas, dentro de la ventana de alerta y con mercadería recibida (o cargadas a mano)."""
+        return [
+            ("state", "=", "open"),
+            ("alert_date", "<=", self._today()),
+            "|", ("purchase_line_id", "=", False), ("purchase_line_id.qty_received", ">", 0),
+        ]
+
+    def _compute_is_pending(self):
+        """Evalúa _pending_domain sobre los registros guardados."""
+        pending = self.filtered("id").filtered_domain(self._pending_domain())
+        for entry in self:
+            entry.is_pending = entry in pending
+
+    def _search_is_pending(self, operator, value):
+        """Permite filtrar por is_pending en búsquedas y vistas."""
+        if operator not in ("=", "!=") or not isinstance(value, bool):
+            raise UserError(_("Operación no soportada sobre 'Por revisar'."))
+        positive = (operator == "=") == value
+        ids = self._search(self._pending_domain())
+        return [("id", "in" if positive else "not in", ids)]
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Completa producto y sucursal desde la línea de compra y arranca la cantidad restante."""
+        for vals in vals_list:
+            if vals.get("purchase_line_id"):
+                line = self.env["purchase.order.line"].browse(vals["purchase_line_id"])
+                vals.setdefault("product_id", line.product_id.id)
+                vals.setdefault("company_id", line.company_id.id)
+            if "qty_remaining" not in vals:
+                vals["qty_remaining"] = vals.get("qty_initial", 0.0)
+        return super().create(vals_list)
+
+    def unlink(self):
+        """Las entradas con revisiones solo las borra un administrador de vencimientos."""
+        if self.filtered("review_ids") and not self.env.user.has_group("stock_expiry_control.group_expiry_manager"):
+            raise UserError(_("No se puede borrar un vencimiento que ya fue revisado."))
+        return super().unlink()
+
+    def register_review(self, action, qty=0.0):
+        """Registra una revisión de góndola y actualiza estado, cantidad y alerta.
+
+        action: 'remaining' (quedan `qty`), 'removed' (se retiraron `qty`) o 'sold_out'.
+        Devuelve el stock.expiry.review creado y marca hechas las actividades abiertas.
+        """
+        self.ensure_one()
+        if self.state != "open":
+            raise UserError(_("Este vencimiento ya está cerrado."))
+        if qty < 0:
+            raise UserError(_("La cantidad no puede ser negativa."))
+        vals = {}
+        if action == "remaining":
+            if self.is_expired:
+                raise UserError(_("El producto ya venció: hay que retirarlo o informar que no queda nada."))
+            vals = {"qty_remaining": qty, "alert_reset": True}
+        elif action == "removed":
+            if not qty:
+                raise UserError(_("Indicá cuántas unidades se retiraron."))
+            if qty >= self.qty_remaining:
+                vals = {"state": "removed", "qty_remaining": 0.0}
+            else:
+                vals = {"qty_remaining": self.qty_remaining - qty, "alert_reset": True}
+        elif action == "sold_out":
+            vals = {"state": "sold_out", "qty_remaining": 0.0}
+            qty = 0.0
+        else:
+            raise UserError(_("Resultado de revisión desconocido: %s", action))
+        review = self.env["stock.expiry.review"].create({"entry_id": self.id, "action": action, "qty": qty})
+        self.write(vals)
+        self.activity_ids.action_feedback(feedback=dict(review._fields["action"].selection)[action])
+        return review

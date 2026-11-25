@@ -1,0 +1,24 @@
+{
+    "name": "Vencimientos",
+    "version": "18.0.1.0.0",
+    "category": "Inventory/Inventory",
+    "summary": "Fechas de vencimiento desde la orden de compra, alertas por sucursal y revisión en góndola",
+    "description": """
+Carga de fechas de vencimiento (con cantidad) desde cada línea de la orden de
+compra, app propia "Vencimientos" con calendario y lista de lo que está por
+vencer, alerta diaria como actividad para los responsables de cada sucursal y
+revisión con tres botones: Quedan unidades / Retirado / No queda nada.
+No usa lotes ni toca el stock ni el POS.
+    """,
+    "author": "Alexis Medina",
+    "website": "alexis.medn@gmail.com",
+    "license": "LGPL-3",
+    "depends": ["purchase_stock", "mail"],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+    ],
+    "installable": True,
+    "auto_install": False,
+    "application": True,
+}
