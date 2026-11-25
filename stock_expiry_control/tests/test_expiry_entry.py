@@ -115,3 +115,29 @@ class TestExpiryEntry(ExpiryCommon):
         self.assertFalse(unreviewed.exists())
         with self.assertRaisesRegex(UserError, "revis"):
             entry.with_user(user).unlink()
+
+    def test_pending_count(self):
+        self._entry(5)
+        self._entry(-2)
+        self._entry(40)
+        self._entry(5, line=False, company=self.other_company)
+        user = self._user(
+            "exp_counter", "stock_expiry_control.group_expiry_user", self.company | self.other_company
+        )
+        Entry = self.env["stock.expiry.entry"].with_user(user)
+        self.assertEqual(Entry.with_context(allowed_company_ids=self.company.ids).get_pending_count(), 2)
+        both = (self.company | self.other_company).ids
+        self.assertEqual(Entry.with_context(allowed_company_ids=both).get_pending_count(), 3)
+        outsider = self._user("exp_no_group", "base.group_user", self.company)
+        self.assertEqual(self.env["stock.expiry.entry"].with_user(outsider).get_pending_count(), 0)
+
+    def test_becomes_pending_when_received(self):
+        po = self._make_po(10, receive=False)
+        entry = self._entry(3, po=po)
+        self.assertFalse(entry.is_pending)
+        picking = po.picking_ids
+        picking.move_ids.quantity = 10
+        picking.move_ids.picked = True
+        picking.button_validate()
+        found = self.env["stock.expiry.entry"].search([("is_pending", "=", True)])
+        self.assertIn(entry, found)

@@ -26,6 +26,12 @@ No usa lotes ni toca el stock ni el POS.
         "views/res_config_settings_views.xml",
         "views/menu_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": [
+            "stock_expiry_control/static/src/js/expiry_badge_service.js",
+            "stock_expiry_control/static/src/scss/expiry_badge.scss",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": True,

@@ -22,6 +22,8 @@ class StockExpiryEntry(models.Model):
     purchase_line_id = fields.Many2one("purchase.order.line", string="Línea de compra", index=True, ondelete="set null")
     purchase_id = fields.Many2one(related="purchase_line_id.order_id", string="Orden de compra", store=True, index=True)
     partner_id = fields.Many2one(related="purchase_line_id.order_id.partner_id", string="Proveedor", store=True)
+    # Guardado en la entrada para filtrar sin permisos de Compras (repositores)
+    line_qty_received = fields.Float(related="purchase_line_id.qty_received", string="Recibido en la OC", store=True)
     expiry_date = fields.Date(string="Vence", required=True, index=True, tracking=True)
     qty_initial = fields.Float(string="Cantidad recibida", digits="Product Unit of Measure")
     qty_remaining = fields.Float(string="Cantidad restante", digits="Product Unit of Measure", tracking=True)
@@ -71,7 +73,7 @@ class StockExpiryEntry(models.Model):
         return [
             ("state", "=", "open"),
             ("alert_date", "<=", self._today()),
-            "|", ("purchase_line_id", "=", False), ("purchase_line_id.qty_received", ">", 0),
+            "|", ("purchase_line_id", "=", False), ("line_qty_received", ">", 0),
         ]
 
     def _compute_is_pending(self):
@@ -213,3 +215,10 @@ class StockExpiryEntry(models.Model):
         for entry in self:
             entry.register_review("sold_out", 0.0)
         return True
+
+    @api.model
+    def get_pending_count(self):
+        """Pendientes de revisar en las sucursales activas del usuario (contador del ícono)."""
+        if not self.env.user.has_group("stock_expiry_control.group_expiry_user"):
+            return 0
+        return self.search_count(self._pending_domain() + [("company_id", "in", self.env.companies.ids)])
