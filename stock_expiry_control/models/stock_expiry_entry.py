@@ -102,6 +102,22 @@ class StockExpiryEntry(models.Model):
                 vals["qty_remaining"] = vals.get("qty_initial", 0.0)
         return super().create(vals_list)
 
+    def write(self, vals):
+        """Protege el historial de lo revisado y mantiene la cantidad restante mientras nadie revisó."""
+        locked = {"product_id", "expiry_date", "qty_initial"} & set(vals)
+        if (
+            locked
+            and not self.env.su
+            and self.filtered("review_ids")
+            and not self.env.user.has_group("stock_expiry_control.group_expiry_manager")
+        ):
+            raise UserError(_("Este vencimiento ya fue revisado: solo un administrador puede cambiar producto, fecha o cantidad."))
+        res = super().write(vals)
+        if "qty_initial" in vals and "qty_remaining" not in vals:
+            for entry in self.filtered(lambda e: not e.review_ids):
+                entry.qty_remaining = entry.qty_initial
+        return res
+
     def unlink(self):
         """Las entradas con revisiones solo las borra un administrador de vencimientos."""
         if self.filtered("review_ids") and not self.env.user.has_group("stock_expiry_control.group_expiry_manager"):
@@ -128,6 +144,7 @@ class StockExpiryEntry(models.Model):
             if not qty:
                 raise UserError(_("Indicá cuántas unidades se retiraron."))
             if qty >= self.qty_remaining:
+                qty = self.qty_remaining  # no se puede retirar más de lo que quedaba
                 vals = {"state": "removed", "qty_remaining": 0.0}
             else:
                 vals = {"qty_remaining": self.qty_remaining - qty, "alert_reset": True}
@@ -162,7 +179,8 @@ class StockExpiryEntry(models.Model):
                 and company in u.company_ids
             )
             for user in users:
-                entry.activity_schedule(
+                # quick_update: sin mail por cada actividad (serían decenas por mañana)
+                entry.with_context(mail_activity_quick_update=True).activity_schedule(
                     activity_type_id=activity_type.id,
                     date_deadline=today,
                     user_id=user.id,

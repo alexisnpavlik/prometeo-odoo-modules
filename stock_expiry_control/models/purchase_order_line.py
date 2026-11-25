@@ -6,7 +6,8 @@ class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
     expiry_entry_ids = fields.One2many("stock.expiry.entry", "purchase_line_id", string="Vencimientos")
-    expiry_count = fields.Integer(string="Fechas de vencimiento", compute="_compute_expiry_count")
+    # compute_sudo: Inventario y Contabilidad leen OC sin acceso a vencimientos
+    expiry_count = fields.Integer(string="Fechas de vencimiento", compute="_compute_expiry_count", compute_sudo=True)
     expiry_allowed = fields.Boolean(compute="_compute_expiry_allowed")
 
     @api.depends("expiry_entry_ids")
