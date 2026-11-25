@@ -134,3 +134,32 @@ class StockExpiryEntry(models.Model):
         self.write(vals)
         self.activity_ids.action_feedback(feedback=dict(review._fields["action"].selection)[action])
         return review
+
+    @api.model
+    def _cron_schedule_expiry_activities(self):
+        """Crea la actividad "Revisar vencimiento" para los responsables de cada sucursal.
+
+        Solo para entradas pendientes que todavía no tienen una abierta (sin spam).
+        Responsable válido: activo, con el grupo Vencimientos / Usuario y acceso a la empresa.
+        """
+        activity_type = self.env.ref("stock_expiry_control.mail_activity_type_expiry_review")
+        entries = self.sudo().search(self._pending_domain()).filtered(
+            lambda e: activity_type not in e.activity_ids.activity_type_id
+        )
+        today = self._today()
+        created = 0
+        for entry in entries:
+            company = entry.company_id
+            users = company.expiry_responsible_ids.filtered(
+                lambda u: u.active
+                and u.has_group("stock_expiry_control.group_expiry_user")
+                and company in u.company_ids
+            )
+            for user in users:
+                entry.activity_schedule(
+                    activity_type_id=activity_type.id,
+                    date_deadline=today,
+                    user_id=user.id,
+                )
+                created += 1
+        _logger.info("Vencimientos: %s actividades creadas sobre %s entradas pendientes", created, len(entries))
