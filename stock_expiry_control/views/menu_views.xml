@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_expiry_root"
+              name="Vencimientos"
+              web_icon="stock_expiry_control,static/description/icon.png"
+              action="action_expiry_pending"
+              groups="group_expiry_user"
+              sequence="45"/>
+
+    <menuitem id="menu_expiry_pending" name="Por revisar" parent="menu_expiry_root"
+              action="action_expiry_pending" sequence="10"/>
+    <menuitem id="menu_expiry_calendar" name="Calendario" parent="menu_expiry_root"
+              action="action_expiry_calendar" sequence="20"/>
+    <menuitem id="menu_expiry_all" name="Todos" parent="menu_expiry_root"
+              action="action_expiry_all" sequence="30"/>
+    <menuitem id="menu_expiry_removals" name="Retiros" parent="menu_expiry_root"
+              action="action_expiry_removals" sequence="40"/>
+    <menuitem id="menu_expiry_config" name="Configuración" parent="menu_expiry_root"
+              sequence="90" groups="group_expiry_manager"/>
+    <menuitem id="menu_expiry_settings" name="Ajustes" parent="menu_expiry_config"
+              action="action_expiry_settings" sequence="10" groups="base.group_system"/>
+</odoo>

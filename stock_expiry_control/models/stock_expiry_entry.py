@@ -38,6 +38,10 @@ class StockExpiryEntry(models.Model):
     )
     is_pending = fields.Boolean(string="Por revisar", compute="_compute_is_pending", search="_search_is_pending")
     is_expired = fields.Boolean(string="Vencido", compute="_compute_is_expired")
+    expiry_level = fields.Selection(
+        [("expired", "Vencido"), ("week", "Vence en 7 días"), ("window", "Por vencer"), ("later", "Más adelante")],
+        string="Urgencia", compute="_compute_expiry_level",
+    )
     review_ids = fields.One2many("stock.expiry.review", "entry_id", string="Revisiones")
 
     @api.depends("expiry_date", "alert_reset", "company_id.expiry_alert_days")
@@ -163,3 +167,49 @@ class StockExpiryEntry(models.Model):
                 )
                 created += 1
         _logger.info("Vencimientos: %s actividades creadas sobre %s entradas pendientes", created, len(entries))
+
+    @api.depends("expiry_date")
+    def _compute_expiry_level(self):
+        """Urgencia para colores: vencido, vence en 7 días, dentro de la anticipación o más adelante."""
+        today = self._today()
+        for entry in self:
+            if not entry.expiry_date:
+                entry.expiry_level = "later"
+            elif entry.expiry_date <= today:
+                entry.expiry_level = "expired"
+            elif entry.expiry_date <= today + timedelta(days=7):
+                entry.expiry_level = "week"
+            elif entry.alert_date and entry.alert_date <= today:
+                entry.expiry_level = "window"
+            else:
+                entry.expiry_level = "later"
+
+    def _open_review_wizard(self, action):
+        """Abre el popup de revisión con la cantidad restante precargada."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": dict(self.env["stock.expiry.review"]._fields["action"].selection)[action],
+            "res_model": "stock.expiry.review.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_entry_id": self.id,
+                "default_action": action,
+                "default_qty": self.qty_remaining,
+            },
+        }
+
+    def action_review_remaining(self):
+        """Botón "Quedan unidades"."""
+        return self._open_review_wizard("remaining")
+
+    def action_review_removed(self):
+        """Botón "Retirado"."""
+        return self._open_review_wizard("removed")
+
+    def action_review_sold_out(self):
+        """Botón "No queda nada": no pide cantidad."""
+        for entry in self:
+            entry.register_review("sold_out", 0.0)
+        return True
