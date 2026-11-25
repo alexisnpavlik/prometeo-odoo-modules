@@ -17,6 +17,7 @@ No usa lotes ni toca el stock ni el POS.
     "data": [
         "security/security.xml",
         "security/ir.model.access.csv",
+        "views/purchase_order_views.xml",
     ],
     "installable": True,
     "auto_install": False,

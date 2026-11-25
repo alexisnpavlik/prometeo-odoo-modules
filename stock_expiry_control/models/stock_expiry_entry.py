@@ -19,7 +19,7 @@ class StockExpiryEntry(models.Model):
         "res.company", string="Sucursal", required=True, index=True,
         default=lambda self: self.env.company, tracking=True,
     )
-    purchase_line_id = fields.Many2one("purchase.order.line", string="Línea de compra", index=True, ondelete="cascade")
+    purchase_line_id = fields.Many2one("purchase.order.line", string="Línea de compra", index=True, ondelete="set null")
     purchase_id = fields.Many2one(related="purchase_line_id.order_id", string="Orden de compra", store=True, index=True)
     partner_id = fields.Many2one(related="purchase_line_id.order_id.partner_id", string="Proveedor", store=True)
     expiry_date = fields.Date(string="Vence", required=True, index=True, tracking=True)
