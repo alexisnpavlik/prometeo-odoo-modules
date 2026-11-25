@@ -5,15 +5,18 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="expiry_enabled" widget="boolean_toggle" invisible="state == 'cancel'"/>
+            </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="after">
                 <field name="expiry_allowed" column_invisible="1"/>
                 <field name="expiry_count" column_invisible="1"/>
                 <button name="action_open_expiry_entries" type="object"
                         icon="fa-calendar-plus-o" title="Cargar vencimientos"
-                        invisible="not expiry_allowed or expiry_count or parent.state == 'cancel'"/>
+                        invisible="not parent.expiry_enabled or not expiry_allowed or expiry_count or parent.state == 'cancel'"/>
                 <button name="action_open_expiry_entries" type="object"
                         icon="fa-calendar-check-o" class="text-success" title="Vencimientos cargados"
-                        invisible="not expiry_allowed or not expiry_count or parent.state == 'cancel'"/>
+                        invisible="not parent.expiry_enabled or not expiry_allowed or not expiry_count or parent.state == 'cancel'"/>
             </xpath>
         </field>
     </record>
@@ -32,6 +35,7 @@
                     </group>
                     <field name="expiry_entry_ids">
                         <list editable="bottom" decoration-muted="state != 'open'">
+                            <field name="lot_name" readonly="state != 'open'"/>
                             <field name="expiry_date" readonly="state != 'open'"/>
                             <field name="qty_initial" sum="Total" readonly="state != 'open'"/>
                             <field name="state" readonly="1" optional="hide"/>

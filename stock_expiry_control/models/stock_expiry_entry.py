@@ -24,6 +24,7 @@ class StockExpiryEntry(models.Model):
     partner_id = fields.Many2one(related="purchase_line_id.order_id.partner_id", string="Proveedor", store=True)
     # Guardado en la entrada para filtrar sin permisos de Compras (repositores)
     line_qty_received = fields.Float(related="purchase_line_id.qty_received", string="Recibido en la OC", store=True)
+    lot_name = fields.Char(string="Lote / serie", help="Número de lote o serie impreso en el envase (opcional, solo referencia).")
     expiry_date = fields.Date(string="Vence", required=True, index=True, tracking=True)
     qty_initial = fields.Float(string="Cantidad recibida", digits="Product Unit of Measure")
     qty_remaining = fields.Float(string="Cantidad restante", digits="Product Unit of Measure", tracking=True)
