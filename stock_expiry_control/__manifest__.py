@@ -30,6 +30,7 @@ No usa lotes ni toca el stock ni el POS.
         "web.assets_backend": [
             "stock_expiry_control/static/src/js/expiry_badge_service.js",
             "stock_expiry_control/static/src/scss/expiry_badge.scss",
+            "stock_expiry_control/static/src/scss/purchase_line_expiry.scss",
         ],
     },
     "installable": True,

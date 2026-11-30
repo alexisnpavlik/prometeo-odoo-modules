@@ -11,7 +11,7 @@
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="after">
                 <field name="expiry_allowed" column_invisible="1"/>
                 <field name="expiry_count" column_invisible="1"/>
-                <field name="expiry_date" column_invisible="not parent.expiry_enabled"
+                <field name="expiry_date" class="o_expiry_cell" column_invisible="not parent.expiry_enabled"
                        readonly="not expiry_allowed or expiry_count &gt; 1 or parent.state == 'cancel'"/>
             </xpath>
         </field>

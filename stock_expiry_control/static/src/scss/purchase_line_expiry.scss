@@ -1,0 +1,8 @@
+// Ícono de calendario en la celda Vencimiento de la línea de OC:
+// al hacer clic en la celda se abre directo el selector de fecha.
+.o_list_renderer td.o_expiry_cell::before {
+    font-family: FontAwesome;
+    content: "\f271"; // fa-calendar-plus-o
+    color: $o-action;
+    margin-right: 0.4rem;
+}
