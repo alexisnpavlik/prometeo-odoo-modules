@@ -31,6 +31,7 @@ class ResConfigSettings(models.TransientModel):
     simplify_hide_purchase_order_send_print = fields.Boolean("Ocultar envío por correo e impresión de la orden")
     simplify_hide_purchase_order_taxes = fields.Boolean("Ocultar columna Impuestos en la orden de compra")
     simplify_hide_purchase_order_invoice = fields.Boolean("Ocultar botón Crear factura en la orden de compra")
+    simplify_hide_purchase_order_forecast = fields.Boolean("Ocultar Reporte de pronóstico en las líneas")
     simplify_purchase_order_no_rfq = fields.Boolean("Orden de compra sin etapas de cotización")
     simplify_purchase_confirmed_only_return = fields.Boolean("Orden de compra sin botones redundantes")
     # Punto de venta

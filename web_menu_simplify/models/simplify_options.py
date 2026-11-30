@@ -138,6 +138,14 @@ VIEW_OPTIONS = {
             "/form/sheet/div[@name='button_box']/button[@invisible='payment_token_count == 0']",
         ),
     },
+    # Botón del reporte de pronóstico (fa-area-chart) en las líneas de la orden.
+    "hide_purchase_order_forecast": {
+        "models": ("purchase.order",),
+        # Botón de una lista embebida: necesita column_invisible aunque la vista sea form.
+        "form": (
+            ("//field[@name='order_line']/list/button[@name='action_product_forecast_report']", "column_invisible"),
+        ),
+    },
     "hide_purchase_order_invoice": {
         "models": ("purchase.order",),
         "form": ("//header/button[@name='action_create_invoice']",),
