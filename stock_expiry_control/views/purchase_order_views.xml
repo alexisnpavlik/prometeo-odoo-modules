@@ -11,6 +11,7 @@
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="after">
                 <field name="expiry_allowed" column_invisible="1"/>
                 <field name="expiry_count" column_invisible="1"/>
+                <field name="expiry_summary" readonly="1" column_invisible="not parent.expiry_enabled"/>
                 <button name="action_open_expiry_entries" type="object"
                         icon="fa-calendar-plus-o" title="Cargar vencimientos"
                         invisible="not parent.expiry_enabled or not expiry_allowed or expiry_count or parent.state == 'cancel'"/>

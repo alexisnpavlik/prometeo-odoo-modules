@@ -9,6 +9,20 @@ class PurchaseOrderLine(models.Model):
     # compute_sudo: Inventario y Contabilidad leen OC sin acceso a vencimientos
     expiry_count = fields.Integer(string="Fechas de vencimiento", compute="_compute_expiry_count", compute_sudo=True)
     expiry_allowed = fields.Boolean(compute="_compute_expiry_allowed")
+    expiry_summary = fields.Char(string="Vencimiento", compute="_compute_expiry_summary", compute_sudo=True)
+
+    @api.depends("expiry_entry_ids.expiry_date")
+    def _compute_expiry_summary(self):
+        """Fecha más próxima cargada y cuántas más hay, para la columna de la OC."""
+        for line in self:
+            dates = sorted(line.expiry_entry_ids.filtered("expiry_date").mapped("expiry_date"))
+            if not dates:
+                line.expiry_summary = False
+                continue
+            summary = dates[0].strftime("%d/%m/%Y")
+            if len(dates) > 1:
+                summary += " (+%s)" % (len(dates) - 1)
+            line.expiry_summary = summary
 
     @api.depends("expiry_entry_ids")
     def _compute_expiry_count(self):
