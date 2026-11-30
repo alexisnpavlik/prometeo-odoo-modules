@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_activity_type_expiry_review" model="mail.activity.type">
+        <field name="name">Revisar vencimiento</field>
+        <field name="summary">Ir a la góndola y registrar qué quedó</field>
+        <field name="icon">fa-calendar-times-o</field>
+        <field name="res_model">stock.expiry.entry</field>
+        <field name="delay_count">0</field>
+    </record>
+</odoo>

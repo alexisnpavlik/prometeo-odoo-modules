@@ -61,6 +61,9 @@
                         <setting help="La factura del proveedor no se carga desde la orden de compra.">
                             <field name="simplify_hide_purchase_order_invoice"/>
                         </setting>
+                        <setting help="Oculta el ícono del gráfico de pronóstico que aparece al lado de la cantidad en cada línea de la orden.">
+                            <field name="simplify_hide_purchase_order_forecast"/>
+                        </setting>
                         <setting help="El título dice siempre Orden de compra y no se muestra la barra Solicitud de cotización → enviada → Orden de compra.">
                             <field name="simplify_purchase_order_no_rfq"/>
                         </setting>

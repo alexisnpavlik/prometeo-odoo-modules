@@ -1,6 +1,6 @@
 {
     "name": "Web - Menús simplificados",
-    "version": "18.0.1.0.7",
+    "version": "18.0.1.0.8",
     "category": "Hidden/Tools",
     "summary": "Oculta menús avanzados, botones de producto y chat/actividades, configurable desde Ajustes",
     "description": """

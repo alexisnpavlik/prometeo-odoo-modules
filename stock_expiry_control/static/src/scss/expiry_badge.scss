@@ -1,0 +1,24 @@
+// Contador de vencimientos por revisar
+.o_expiry_badge {
+    font-size: 0.7rem;
+    pointer-events: none;
+}
+
+// Ícono de la app en el menú de apps a pantalla completa: arriba a la derecha
+.o_app[data-menu-xmlid="stock_expiry_control.menu_expiry_root"] {
+    position: relative;
+
+    > .o_expiry_badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+}
+
+// Dropdown de apps y submenús de la barra: al lado del nombre, apenas elevado
+.o_navbar_apps_menu .dropdown-item > .o_expiry_badge,
+.o_menu_sections [data-menu-xmlid] > .o_expiry_badge {
+    position: relative;
+    top: -0.5rem;
+    margin-left: 0.25rem;
+}
