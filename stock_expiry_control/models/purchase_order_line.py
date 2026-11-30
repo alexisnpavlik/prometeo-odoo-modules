@@ -1,5 +1,4 @@
-from odoo import _, api, fields, models
-from odoo.tools import float_compare
+from odoo import api, fields, models
 
 
 class PurchaseOrderLine(models.Model):
@@ -9,20 +8,11 @@ class PurchaseOrderLine(models.Model):
     # compute_sudo: Inventario y Contabilidad leen OC sin acceso a vencimientos
     expiry_count = fields.Integer(string="Fechas de vencimiento", compute="_compute_expiry_count", compute_sudo=True)
     expiry_allowed = fields.Boolean(compute="_compute_expiry_allowed")
-    expiry_summary = fields.Char(string="Vencimiento", compute="_compute_expiry_summary", compute_sudo=True)
-
-    @api.depends("expiry_entry_ids.expiry_date")
-    def _compute_expiry_summary(self):
-        """Fecha más próxima cargada y cuántas más hay, para la columna de la OC."""
-        for line in self:
-            dates = sorted(line.expiry_entry_ids.filtered("expiry_date").mapped("expiry_date"))
-            if not dates:
-                line.expiry_summary = False
-                continue
-            summary = dates[0].strftime("%d/%m/%Y")
-            if len(dates) > 1:
-                summary += " (+%s)" % (len(dates) - 1)
-            line.expiry_summary = summary
+    expiry_date = fields.Date(
+        string="Vencimiento",
+        compute="_compute_expiry_date", inverse="_inverse_expiry_date", compute_sudo=True,
+        help="Fecha de vencimiento de lo comprado en esta línea. Con varias fechas se editan desde la app Vencimientos.",
+    )
 
     @api.depends("expiry_entry_ids")
     def _compute_expiry_count(self):
@@ -37,33 +27,39 @@ class PurchaseOrderLine(models.Model):
             product = line.product_id
             line.expiry_allowed = bool(product) and product.type == "consu" and product.is_storable
 
-    @api.onchange("expiry_entry_ids")
-    def _onchange_expiry_entry_ids(self):
-        """Avisa (sin bloquear) si las cantidades con vencimiento superan lo comprado."""
-        total = sum(self.expiry_entry_ids.mapped("qty_initial"))
-        rounding = self.product_uom.rounding or 0.01
-        if float_compare(total, self.product_qty, precision_rounding=rounding) > 0:
-            return {"warning": {
-                "title": _("Cantidad mayor a la comprada"),
-                "message": _(
-                    "Cargaste %(total)s unidades con vencimiento y la línea tiene %(qty)s.",
-                    total=total, qty=self.product_qty,
-                ),
-            }}
-        return None
+    @api.depends("expiry_entry_ids.expiry_date")
+    def _compute_expiry_date(self):
+        """La fecha más próxima cargada en la línea."""
+        for line in self:
+            dates = line.expiry_entry_ids.filtered("expiry_date").mapped("expiry_date")
+            line.expiry_date = min(dates) if dates else False
 
-    def action_open_expiry_entries(self):
-        """Abre el popup para cargar fechas de vencimiento y cantidades de la línea."""
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Vencimientos: %s", self.product_id.display_name),
-            "res_model": "purchase.order.line",
-            "res_id": self.id,
-            "view_mode": "form",
-            "views": [(self.env.ref("stock_expiry_control.purchase_order_line_view_form_expiry").id, "form")],
-            "target": "new",
-        }
+    def _inverse_expiry_date(self):
+        """Elegir la fecha en la línea crea, mueve o borra su única entrada (cantidad = la de la línea)."""
+        for line in self:
+            entries = line.expiry_entry_ids
+            if len(entries) > 1:
+                continue  # varias fechas: se manejan desde la app
+            if not line.expiry_date:
+                entries.filtered(lambda e: not e.review_ids).unlink()
+            elif not entries:
+                self.env["stock.expiry.entry"].create({
+                    "purchase_line_id": line.id,
+                    "expiry_date": line.expiry_date,
+                    "qty_initial": line.product_qty,
+                })
+            elif entries.expiry_date != line.expiry_date:
+                entries.expiry_date = line.expiry_date
+
+    def write(self, vals):
+        """Si cambia la cantidad comprada, la única fecha sin revisar la acompaña."""
+        res = super().write(vals)
+        if "product_qty" in vals:
+            for line in self:
+                entry = line.sudo().expiry_entry_ids
+                if len(entry) == 1 and not entry.review_ids and entry.qty_initial != line.product_qty:
+                    entry.qty_initial = line.product_qty
+        return res
 
     def unlink(self):
         """Borra las fechas sin revisiones: esa mercadería nunca va a llegar."""

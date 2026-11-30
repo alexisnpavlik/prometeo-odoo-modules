@@ -42,29 +42,12 @@ class TestPurchase(ExpiryCommon):
         self.assertTrue(reviewed.exists())
         self.assertEqual(reviewed.product_id, self.product)
 
-    def test_qty_warning(self):
-        line = self.po.order_line
-        line.expiry_entry_ids = [
-            Command.create({"expiry_date": self.today, "qty_initial": 7}),
-            Command.create({"expiry_date": self.today, "qty_initial": 5}),
-        ]
-        result = line._onchange_expiry_entry_ids()
-        self.assertTrue(result and result.get("warning"))
-        line.expiry_entry_ids[1].qty_initial = 3
-        self.assertFalse(line._onchange_expiry_entry_ids())
-
     def test_purchase_user_can_create_entry(self):
         buyer = self._user("exp_buyer2", "purchase.group_purchase_user", self.company)
         line = self.po.order_line.with_user(buyer)
         line.write({"expiry_entry_ids": [Command.create({"expiry_date": self.today, "qty_initial": 3})]})
         self.assertEqual(line.expiry_count, 1)
         self.assertEqual(line.expiry_entry_ids.company_id, self.company)
-
-    def test_open_popup_action(self):
-        action = self.po.order_line.action_open_expiry_entries()
-        self.assertEqual(action["res_model"], "purchase.order.line")
-        self.assertEqual(action["res_id"], self.po.order_line.id)
-        self.assertEqual(action["target"], "new")
 
     def test_expiry_allowed_only_storable(self):
         service = self.env["product.product"].create({"name": "Flete", "type": "service", "is_storable": False})

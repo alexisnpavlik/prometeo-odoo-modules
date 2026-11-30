@@ -181,3 +181,12 @@ repo: app propia en Ajustes), por empresa:
 
 Lotes reales con `product_expiry` + POS, "Retirado" como desecho de stock,
 pasar a oferta con `pos_promotions`, resumen por WhatsApp, anticipación por categoría.
+
+## Cambios posteriores (2026-11-30, pedidos por Alexis)
+
+- La OC tiene el interruptor **Incluye vencimientos** (debajo de Proveedor); apagado por defecto.
+- Sin popup: la columna **Vencimiento** de la línea es un campo fecha. Elegir la fecha crea una
+  única entrada con la cantidad de la línea; cambiarla la mueve, borrarla la elimina, y si cambia
+  la cantidad de la línea la entrada la acompaña. Con más de una fecha (cargadas desde la app) la
+  celda queda de solo lectura y muestra la más próxima.
+- Campo opcional **Lote / serie** (texto de referencia, no son lotes de Odoo) en la app.

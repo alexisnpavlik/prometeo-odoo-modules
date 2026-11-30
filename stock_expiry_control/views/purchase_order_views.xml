@@ -11,43 +11,9 @@
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="after">
                 <field name="expiry_allowed" column_invisible="1"/>
                 <field name="expiry_count" column_invisible="1"/>
-                <field name="expiry_summary" readonly="1" column_invisible="not parent.expiry_enabled"/>
-                <button name="action_open_expiry_entries" type="object"
-                        icon="fa-calendar-plus-o" title="Cargar vencimientos"
-                        invisible="not parent.expiry_enabled or not expiry_allowed or expiry_count or parent.state == 'cancel'"/>
-                <button name="action_open_expiry_entries" type="object"
-                        icon="fa-calendar-check-o" class="text-success" title="Vencimientos cargados"
-                        invisible="not parent.expiry_enabled or not expiry_allowed or not expiry_count or parent.state == 'cancel'"/>
+                <field name="expiry_date" column_invisible="not parent.expiry_enabled"
+                       readonly="not expiry_allowed or expiry_count &gt; 1 or parent.state == 'cancel'"/>
             </xpath>
-        </field>
-    </record>
-
-    <record id="purchase_order_line_view_form_expiry" model="ir.ui.view">
-        <field name="name">purchase.order.line.form.expiry</field>
-        <field name="model">purchase.order.line</field>
-        <field name="priority">100</field>
-        <field name="arch" type="xml">
-            <form string="Vencimientos">
-                <sheet>
-                    <group>
-                        <field name="product_id" readonly="1"/>
-                        <field name="product_qty" readonly="1" string="Cantidad comprada"/>
-                        <field name="product_uom" invisible="1"/>
-                    </group>
-                    <field name="expiry_entry_ids">
-                        <list editable="bottom" decoration-muted="state != 'open'">
-                            <field name="expiry_date" readonly="state != 'open'"/>
-                            <field name="lot_name" readonly="state != 'open'"/>
-                            <field name="qty_initial" string="Cantidad" sum="Total" readonly="state != 'open'"/>
-                            <field name="state" readonly="1" optional="hide"/>
-                        </list>
-                    </field>
-                </sheet>
-                <footer>
-                    <button string="Guardar" special="save" class="btn-primary"/>
-                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
-                </footer>
-            </form>
         </field>
     </record>
 </odoo>
