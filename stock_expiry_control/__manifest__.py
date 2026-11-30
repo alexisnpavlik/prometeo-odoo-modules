@@ -7,7 +7,7 @@
 Carga de fechas de vencimiento (con cantidad) desde cada línea de la orden de
 compra, app propia "Vencimientos" con calendario y lista de lo que está por
 vencer, alerta diaria como actividad para los responsables de cada sucursal y
-revisión con tres botones: Quedan unidades / Retirado / No queda nada.
+revisión con tres botones: Quedan unidades / Retirar mercadería / Todo vendido.
 No usa lotes ni toca el stock ni el POS.
     """,
     "author": "Alexis Medina",
@@ -29,6 +29,7 @@ No usa lotes ni toca el stock ni el POS.
     "assets": {
         "web.assets_backend": [
             "stock_expiry_control/static/src/js/expiry_badge_service.js",
+            "stock_expiry_control/static/src/js/expiry_cell_picker.js",
             "stock_expiry_control/static/src/scss/expiry_badge.scss",
             "stock_expiry_control/static/src/scss/purchase_line_expiry.scss",
         ],

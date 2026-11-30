@@ -1,8 +1,28 @@
 // Ícono de calendario en la celda Vencimiento de la línea de OC:
-// al hacer clic en la celda se abre directo el selector de fecha.
-.o_list_renderer td.o_expiry_cell::before {
-    font-family: FontAwesome;
-    content: "\f271"; // fa-calendar-plus-o
-    color: $o-action;
-    margin-right: 0.4rem;
+// al hacer clic en cualquier parte de la celda se abre el selector de fecha.
+// El ícono va posicionado absoluto y sin eventos de mouse: así el input ocupa
+// toda la celda y el clic siempre cae sobre él, también sobre el ícono.
+.o_list_renderer td.o_expiry_cell {
+    position: relative;
+    padding-left: 1.5rem;
+    white-space: nowrap;
+
+    &::before {
+        position: absolute;
+        left: 0.35rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: FontAwesome;
+        content: "\f271"; // fa-calendar-plus-o
+        color: $o-action;
+        pointer-events: none;
+    }
+
+    > .o_field_widget {
+        width: 100%;
+
+        input {
+            width: 100%;
+        }
+    }
 }
