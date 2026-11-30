@@ -44,6 +44,33 @@ class TestExpiryEntry(ExpiryCommon):
         self.assertEqual(entry.state, "open")
         self.assertFalse(entry.is_pending)
 
+    def test_controlled_stays_visible(self):
+        """Al revisar dejando unidades, sale de pendientes pero queda en la lista como controlado."""
+        entry = self._entry(10)
+        entry.register_review("remaining", 4)
+        self.assertFalse(entry.is_pending)
+        self.assertTrue(entry.is_in_window)
+        self.assertEqual(entry.control_status, "controlled")
+        self.assertEqual(entry.last_review_date, self.today)
+        found = self.env["stock.expiry.entry"].search([("is_in_window", "=", True)])
+        self.assertIn(entry, found)
+
+    def test_partial_removal_stays_visible(self):
+        """Un retiro parcial deja la entrada controlada, no la esconde."""
+        entry = self._entry(5)
+        entry.register_review("removed", 3)
+        self.assertEqual(entry.qty_remaining, 7)
+        self.assertFalse(entry.is_pending)
+        self.assertTrue(entry.is_in_window)
+        self.assertEqual(entry.control_status, "controlled")
+
+    def test_uncontrolled_is_todo(self):
+        """Sin revisar, la entrada está en la sección Sin controlar."""
+        entry = self._entry(10)
+        self.assertEqual(entry.control_status, "todo")
+        self.assertFalse(entry.last_review_date)
+        self.assertTrue(entry.is_in_window)
+
     def test_review_remaining_expired_raises(self):
         entry = self._entry(-1)
         with self.assertRaises(UserError):

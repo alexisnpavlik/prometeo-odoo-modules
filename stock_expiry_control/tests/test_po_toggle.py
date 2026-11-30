@@ -18,11 +18,6 @@ class TestPoToggle(ExpiryCommon):
         po.order_line.expiry_entry_ids = [Command.create({"expiry_date": self.today, "qty_initial": 5})]
         self.assertTrue(po.expiry_enabled)
 
-    def test_lot_name_saved(self):
-        entry = self._entry(10)
-        entry.lot_name = "L2611-A"
-        self.assertEqual(self.env["stock.expiry.entry"].search([("lot_name", "=", "L2611-A")]), entry)
-
     def test_line_date_creates_entry_with_line_qty(self):
         po = self._make_po(10)
         line = po.order_line

@@ -11,7 +11,8 @@ class StockExpiryEntry(models.Model):
     _name = "stock.expiry.entry"
     _description = "Vencimiento de producto"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _order = "expiry_date, id"
+    # alert_reset primero: lo que falta controlar queda arriba, lo controlado abajo
+    _order = "alert_reset, expiry_date, id"
     _rec_name = "product_id"
 
     product_id = fields.Many2one("product.product", string="Producto", required=True, index=True, tracking=True)
@@ -24,7 +25,6 @@ class StockExpiryEntry(models.Model):
     partner_id = fields.Many2one(related="purchase_line_id.order_id.partner_id", string="Proveedor", store=True)
     # Guardado en la entrada para filtrar sin permisos de Compras (repositores)
     line_qty_received = fields.Float(related="purchase_line_id.qty_received", string="Recibido en la OC", store=True)
-    lot_name = fields.Char(string="Lote / serie", help="Número de lote o serie impreso en el envase (opcional, solo referencia).")
     expiry_date = fields.Date(string="Vence", required=True, index=True, tracking=True)
     qty_initial = fields.Float(string="Cantidad recibida", digits="Product Unit of Measure")
     qty_remaining = fields.Float(string="Cantidad restante", digits="Product Unit of Measure", tracking=True)
@@ -33,13 +33,25 @@ class StockExpiryEntry(models.Model):
         string="Estado", default="open", required=True, index=True, tracking=True,
     )
     alert_reset = fields.Boolean(
-        string="Revisado antes de vencer",
+        string="Ya controlado",
         help="Tras una revisión que deja unidades, la alerta vuelve recién el día del vencimiento.",
+    )
+    control_status = fields.Selection(
+        [("todo", "Sin controlar"), ("controlled", "Ya controlado")],
+        string="Control", compute="_compute_control_status", store=True, index=True,
+        help="Separa en la lista lo que falta revisar de lo que ya se revisó y sigue en góndola.",
+    )
+    last_review_date = fields.Date(
+        string="Controlado", compute="_compute_last_review_date", store=True,
+        help="Fecha de la última revisión de góndola.",
     )
     alert_date = fields.Date(
         string="Revisar desde", compute="_compute_alert_date", store=True, index=True,
     )
     is_pending = fields.Boolean(string="Por revisar", compute="_compute_is_pending", search="_search_is_pending")
+    is_in_window = fields.Boolean(
+        string="En ventana de aviso", compute="_compute_is_in_window", search="_search_is_in_window",
+    )
     is_expired = fields.Boolean(string="Vencido", compute="_compute_is_expired")
     expiry_level = fields.Selection(
         [("expired", "Vencido"), ("week", "Vence en 7 días"), ("window", "Por vencer"), ("later", "Más adelante")],
@@ -57,6 +69,19 @@ class StockExpiryEntry(models.Model):
                 entry.alert_date = entry.expiry_date
             else:
                 entry.alert_date = entry.expiry_date - timedelta(days=entry.company_id.expiry_alert_days or 0)
+
+    @api.depends("alert_reset")
+    def _compute_control_status(self):
+        """Ya controlado = alguien revisó y dejó unidades en góndola."""
+        for entry in self:
+            entry.control_status = "controlled" if entry.alert_reset else "todo"
+
+    @api.depends("review_ids.date")
+    def _compute_last_review_date(self):
+        """Fecha (zona del usuario) de la revisión más reciente."""
+        for entry in self:
+            dates = entry.review_ids.mapped("date")
+            entry.last_review_date = fields.Date.context_today(entry, max(dates)) if dates else False
 
     def _today(self):
         """Fecha de hoy en la zona horaria del usuario."""
@@ -76,6 +101,29 @@ class StockExpiryEntry(models.Model):
             ("alert_date", "<=", self._today()),
             "|", ("purchase_line_id", "=", False), ("line_qty_received", ">", 0),
         ]
+
+    @api.model
+    def _window_domain(self):
+        """Lo que se muestra en la pantalla: abiertas en ventana de aviso, controladas o no."""
+        return [
+            ("state", "=", "open"),
+            "|", ("alert_date", "<=", self._today()), ("alert_reset", "=", True),
+            "|", ("purchase_line_id", "=", False), ("line_qty_received", ">", 0),
+        ]
+
+    def _compute_is_in_window(self):
+        """Evalúa _window_domain sobre los registros guardados."""
+        in_window = self.filtered("id").filtered_domain(self._window_domain())
+        for entry in self:
+            entry.is_in_window = entry in in_window
+
+    def _search_is_in_window(self, operator, value):
+        """Permite filtrar por is_in_window en búsquedas y vistas."""
+        if operator not in ("=", "!=") or not isinstance(value, bool):
+            raise UserError(_("Operación no soportada sobre 'En ventana de aviso'."))
+        positive = (operator == "=") == value
+        ids = self._search(self._window_domain())
+        return [("id", "in" if positive else "not in", ids)]
 
     def _compute_is_pending(self):
         """Evalúa _pending_domain sobre los registros guardados."""
@@ -226,11 +274,11 @@ class StockExpiryEntry(models.Model):
         return self._open_review_wizard("remaining")
 
     def action_review_removed(self):
-        """Botón "Retirado"."""
+        """Botón "Retirar mercadería"."""
         return self._open_review_wizard("removed")
 
     def action_review_sold_out(self):
-        """Botón "No queda nada": no pide cantidad."""
+        """Botón "Todo vendido": no pide cantidad."""
         for entry in self:
             entry.register_review("sold_out", 0.0)
         return True

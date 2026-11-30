@@ -2,8 +2,8 @@ from odoo import fields, models
 
 REVIEW_ACTIONS = [
     ("remaining", "Quedan unidades"),
-    ("removed", "Retirado"),
-    ("sold_out", "No queda nada"),
+    ("removed", "Mercadería retirada"),
+    ("sold_out", "Todo vendido"),
 ]
 
 

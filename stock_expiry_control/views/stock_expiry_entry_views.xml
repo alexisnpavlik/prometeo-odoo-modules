@@ -8,23 +8,27 @@
                   decoration-warning="state == 'open' and expiry_level == 'week'"
                   decoration-info="state == 'open' and expiry_level == 'window'"
                   decoration-muted="state != 'open'">
-                <field name="expiry_level" column_invisible="1"/>
                 <field name="is_expired" column_invisible="1"/>
                 <field name="expiry_date"/>
+                <field name="expiry_level" widget="badge" string="Urgencia"
+                       decoration-danger="state == 'open' and expiry_level == 'expired'"
+                       decoration-warning="state == 'open' and expiry_level == 'week'"
+                       decoration-info="state == 'open' and expiry_level == 'window'"
+                       decoration-muted="state != 'open'"/>
                 <field name="product_id"/>
-                <field name="lot_name" optional="show"/>
                 <field name="qty_remaining"/>
                 <field name="qty_initial" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="partner_id" optional="hide"/>
                 <field name="purchase_id" optional="hide"/>
+                <field name="last_review_date" optional="show"/>
                 <field name="alert_date" optional="hide"/>
                 <field name="state" widget="badge" decoration-success="state == 'sold_out'" decoration-muted="state == 'removed'"/>
-                <button name="action_review_remaining" type="object" string="Quedan" icon="fa-cubes"
+                <button name="action_review_remaining" type="object" string="Quedan unidades" icon="fa-cubes"
                         invisible="state != 'open' or is_expired"/>
-                <button name="action_review_removed" type="object" string="Retirado" icon="fa-trash-o"
+                <button name="action_review_removed" type="object" string="Retirar mercadería" icon="fa-trash-o"
                         invisible="state != 'open'"/>
-                <button name="action_review_sold_out" type="object" string="No queda" icon="fa-check"
+                <button name="action_review_sold_out" type="object" string="Todo vendido" icon="fa-check"
                         invisible="state != 'open'"/>
             </list>
         </field>
@@ -38,9 +42,9 @@
                 <header>
                     <button name="action_review_remaining" type="object" string="Quedan unidades" class="btn-primary"
                             invisible="not id or state != 'open' or is_expired"/>
-                    <button name="action_review_removed" type="object" string="Retirado" class="btn-primary"
+                    <button name="action_review_removed" type="object" string="Retirar mercadería" class="btn-primary"
                             invisible="not id or state != 'open'"/>
-                    <button name="action_review_sold_out" type="object" string="No queda nada"
+                    <button name="action_review_sold_out" type="object" string="Todo vendido"
                             invisible="not id or state != 'open'"/>
                     <field name="state" widget="statusbar"/>
                 </header>
@@ -54,8 +58,13 @@
                     <group>
                         <group>
                             <field name="expiry_date"/>
-                            <field name="lot_name"/>
+                            <field name="expiry_level" widget="badge"
+                                   decoration-danger="state == 'open' and expiry_level == 'expired'"
+                                   decoration-warning="state == 'open' and expiry_level == 'week'"
+                                   decoration-info="state == 'open' and expiry_level == 'window'"
+                                   decoration-muted="state != 'open'"/>
                             <field name="alert_date"/>
+                            <field name="last_review_date" invisible="not last_review_date"/>
                             <field name="qty_initial" readonly="review_ids"/>
                             <field name="qty_remaining" readonly="1"/>
                         </group>
@@ -91,7 +100,6 @@
             <calendar string="Vencimientos" date_start="expiry_date" color="expiry_level" mode="month"
                       quick_create="0" event_open_popup="1">
                 <field name="product_id"/>
-                <field name="lot_name"/>
                 <field name="qty_remaining"/>
                 <field name="company_id" groups="base.group_multi_company"/>
                 <field name="state"/>
@@ -105,11 +113,11 @@
         <field name="arch" type="xml">
             <search>
                 <field name="product_id"/>
-                <field name="lot_name"/>
                 <field name="partner_id"/>
                 <field name="purchase_id"/>
                 <field name="company_id" groups="base.group_multi_company"/>
-                <filter name="pending" string="Por revisar" domain="[('is_pending', '=', True)]"/>
+                <filter name="in_window" string="En ventana de aviso" domain="[('is_in_window', '=', True)]"/>
+                <filter name="pending" string="Falta controlar" domain="[('is_pending', '=', True)]"/>
                 <separator/>
                 <filter name="expired" string="Vencidos"
                         domain="[('expiry_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
@@ -121,6 +129,7 @@
                 <filter name="open" string="Abiertos" domain="[('state', '=', 'open')]"/>
                 <filter name="closed" string="Cerrados" domain="[('state', '!=', 'open')]"/>
                 <group expand="0" string="Agrupar por">
+                    <filter name="group_control" string="Control" context="{'group_by': 'control_status'}"/>
                     <filter name="group_company" string="Sucursal" context="{'group_by': 'company_id'}"/>
                     <filter name="group_product" string="Producto" context="{'group_by': 'product_id'}"/>
                     <filter name="group_partner" string="Proveedor" context="{'group_by': 'partner_id'}"/>
@@ -134,7 +143,7 @@
         <field name="name">Por revisar</field>
         <field name="res_model">stock.expiry.entry</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{'search_default_pending': 1}</field>
+        <field name="context">{'search_default_in_window': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No hay nada por revisar</p>
             <p>Las fechas se cargan desde cada línea de la orden de compra (ícono de calendario) o con "Nuevo".</p>
@@ -145,13 +154,6 @@
         <field name="name">Calendario</field>
         <field name="res_model">stock.expiry.entry</field>
         <field name="view_mode">calendar,list,form</field>
-        <field name="context">{'search_default_open': 1}</field>
-    </record>
-
-    <record id="action_expiry_all" model="ir.actions.act_window">
-        <field name="name">Todos los vencimientos</field>
-        <field name="res_model">stock.expiry.entry</field>
-        <field name="view_mode">list,calendar,form</field>
         <field name="context">{'search_default_open': 1}</field>
     </record>
 </odoo>

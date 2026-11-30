@@ -4,13 +4,19 @@
         <field name="name">stock.expiry.review.list</field>
         <field name="model">stock.expiry.review</field>
         <field name="arch" type="xml">
-            <list create="0" edit="0">
+            <list create="0" edit="0" string="Historial de revisiones"
+                  decoration-danger="action == 'removed'"
+                  decoration-muted="action == 'sold_out'">
                 <field name="date"/>
                 <field name="product_id"/>
                 <field name="expiry_date"/>
                 <field name="qty" sum="Total"/>
-                <field name="action"/>
+                <field name="action" widget="badge"
+                       decoration-danger="action == 'removed'"
+                       decoration-success="action == 'remaining'"
+                       decoration-muted="action == 'sold_out'"/>
                 <field name="user_id"/>
+                <field name="entry_id" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
             </list>
         </field>
@@ -20,7 +26,7 @@
         <field name="name">stock.expiry.review.pivot</field>
         <field name="model">stock.expiry.review</field>
         <field name="arch" type="xml">
-            <pivot string="Retiros">
+            <pivot string="Historial de revisiones">
                 <field name="product_id" type="row"/>
                 <field name="date" interval="month" type="col"/>
                 <field name="qty" type="measure"/>
@@ -36,7 +42,15 @@
                 <field name="product_id"/>
                 <field name="user_id"/>
                 <field name="company_id" groups="base.group_multi_company"/>
+                <filter name="removed" string="Retirados" domain="[('action', '=', 'removed')]"/>
+                <filter name="sold_out" string="Todo vendido" domain="[('action', '=', 'sold_out')]"/>
+                <filter name="remaining" string="Quedaban unidades" domain="[('action', '=', 'remaining')]"/>
+                <separator/>
+                <filter name="this_month" string="Este mes"
+                        domain="[('date', '&gt;=', (context_today() + relativedelta(day=1)).strftime('%Y-%m-%d'))]"/>
                 <group expand="0" string="Agrupar por">
+                    <filter name="group_action" string="Resultado" context="{'group_by': 'action'}"/>
+                    <filter name="group_user" string="Revisó" context="{'group_by': 'user_id'}"/>
                     <filter name="group_company" string="Sucursal" context="{'group_by': 'company_id'}"/>
                     <filter name="group_product" string="Producto" context="{'group_by': 'product_id'}"/>
                     <filter name="group_month" string="Mes" context="{'group_by': 'date:month'}"/>
@@ -45,14 +59,13 @@
         </field>
     </record>
 
-    <record id="action_expiry_removals" model="ir.actions.act_window">
-        <field name="name">Retiros</field>
+    <record id="action_expiry_history" model="ir.actions.act_window">
+        <field name="name">Historial</field>
         <field name="res_model">stock.expiry.review</field>
-        <field name="view_mode">pivot,list</field>
-        <field name="domain">[('action', '=', 'removed')]</field>
+        <field name="view_mode">list,pivot</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_empty_folder">Todavía no se retiró nada</p>
-            <p>Acá se suman las unidades marcadas como "Retirado" al revisar: las mermas por vencimiento.</p>
+            <p class="o_view_nocontent_empty_folder">Todavía no se revisó ningún vencimiento</p>
+            <p>Acá queda el registro de cada revisión de góndola: quién la hizo, cuándo y con qué resultado.</p>
         </field>
     </record>
 </odoo>
