@@ -36,9 +36,9 @@
                     </group>
                     <field name="expiry_entry_ids">
                         <list editable="bottom" decoration-muted="state != 'open'">
-                            <field name="lot_name" readonly="state != 'open'"/>
                             <field name="expiry_date" readonly="state != 'open'"/>
-                            <field name="qty_initial" sum="Total" readonly="state != 'open'"/>
+                            <field name="lot_name" readonly="state != 'open'"/>
+                            <field name="qty_initial" string="Cantidad" sum="Total" readonly="state != 'open'"/>
                             <field name="state" readonly="1" optional="hide"/>
                         </list>
                     </field>
