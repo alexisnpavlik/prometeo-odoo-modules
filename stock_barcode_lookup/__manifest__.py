@@ -1,6 +1,6 @@
 {
     "name": "Escáner de productos",
-    "version": "18.0.1.3.0",
+    "version": "18.0.1.4.0",
     "category": "Inventory/Inventory",
     "summary": "App para buscar un producto escaneando su código de barras con la cámara",
     "description": """
@@ -31,6 +31,7 @@
     "assets": {
         "web.assets_backend": [
             "stock_barcode_lookup/static/src/js/barcode_lookup_app.js",
+            "stock_barcode_lookup/static/src/js/barcode_video_scanner_ios_patch.js",
             "stock_barcode_lookup/static/src/xml/barcode_lookup_app.xml",
             "stock_barcode_lookup/static/src/scss/barcode_lookup_app.scss",
         ],
