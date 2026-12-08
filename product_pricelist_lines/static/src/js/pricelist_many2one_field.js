@@ -1,5 +1,6 @@
 /** @odoo-module **/
 
+import { useSubEnv } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { Many2OneField, many2OneField } from "@web/views/fields/many2one/many2one_field";
 
@@ -11,6 +12,17 @@ import { Many2OneField, many2OneField } from "@web/views/fields/many2one/many2on
 const SEARCH_LIMIT = 50;
 
 export class PricelistMany2OneField extends Many2OneField {
+    setup() {
+        // En pantallas chicas Odoo no usa el autocompletado: pone un input de
+        // solo lectura que abre el diálogo "Buscar: Lista de precios", el mismo
+        // de "Buscar más...". Ese diálogo arma su propia vista de lista y ahí
+        // allowed_company_ids: False no aplica, así que no encuentra ninguna
+        // lista. Apagando isSmall para el subárbol del campo se usa el mismo
+        // desplegable que en escritorio, que sí respeta el contexto.
+        useSubEnv({ isSmall: false });
+        super.setup();
+    }
+
     get Many2XAutocompleteProps() {
         return {
             ...super.Many2XAutocompleteProps,

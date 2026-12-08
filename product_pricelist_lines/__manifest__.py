@@ -1,6 +1,6 @@
 {
     "name": "Product Pricelist Lines",
-    "version": "18.0.1.0.7",
+    "version": "18.0.1.0.8",
     "category": "Sales/Sales",
     "summary": "Tabla de listas de precios y su precio en la ficha de producto.",
     "description": """
