@@ -17,9 +17,9 @@
                                    domain="[('name', '!=', 'Predeterminado')]"/>
                             <field name="fixed_price" string="Precio"/>
                             <field name="currency_id" column_invisible="1"/>
-                            <field name="date_start" optional="show"/>
-                            <field name="date_end" optional="show"/>
-                            <field name="company_id" optional="show"
+                            <field name="date_start" optional="hidden"/>
+                            <field name="date_end" optional="hidden"/>
+                            <field name="company_id" optional="hidden"
                                    groups="base.group_multi_company"/>
                         </list>
                     </field>
