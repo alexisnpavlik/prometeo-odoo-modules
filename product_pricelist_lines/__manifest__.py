@@ -1,6 +1,6 @@
 {
     "name": "Product Pricelist Lines",
-    "version": "18.0.1.0.5",
+    "version": "18.0.1.0.6",
     "category": "Sales/Sales",
     "summary": "Tabla de listas de precios y su precio en la ficha de producto.",
     "description": """
@@ -17,6 +17,9 @@ Ventas > Listas de precios y la que usa el POS.
   en el selector de empresas.
 - Excluye las listas "Predeterminado" (la que Odoo crea en cada empresa).
 - Agregar una fila crea la regla en la lista elegida; borrarla la elimina.
+- En celular la tabla muestra sólo Lista y Precio para que el nombre de la
+  lista se lea y se pueda escribir; vigencia y empresa quedan en el menú de
+  columnas opcionales.
 """,
     "author": "Alexis Medina",
     "website": "alexis.medn@gmail.com",
@@ -26,6 +29,7 @@ Ventas > Listas de precios y la que usa el POS.
     "assets": {
         "web.assets_backend": [
             "product_pricelist_lines/static/src/js/pricelist_many2one_field.js",
+            "product_pricelist_lines/static/src/scss/pricelist_lines_mobile.scss",
         ],
     },
     "installable": True,
