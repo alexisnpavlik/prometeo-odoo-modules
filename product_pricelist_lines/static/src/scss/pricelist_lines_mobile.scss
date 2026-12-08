@@ -1,0 +1,36 @@
+// En el celular la tabla de listas de precios entra con 5 columnas y la celda
+// de la lista queda de unos 60px: el nombre se corta ("Mayorista" no se lee) y
+// en el input del many2one no se puede escribir. Abajo de 768px quedan sólo
+// Lista y Precio; vigencia y empresa siguen disponibles desde el menú de
+// columnas opcionales. En escritorio no cambia nada.
+@include media-breakpoint-down(md) {
+    .o_field_widget[name="pricelist_line_ids"] {
+        th[data-name="date_start"],
+        th[data-name="date_end"],
+        th[data-name="company_id"],
+        td[name="date_start"],
+        td[name="date_end"],
+        td[name="company_id"] {
+            display: none;
+        }
+
+        // El precio se fija angosto y la lista se queda con todo el resto.
+        // Sin table-layout: fixed, para no pisar el ancho del selector de fila
+        // ni el del botón de borrar.
+        th[data-name="fixed_price"],
+        td[name="fixed_price"] {
+            width: 6rem;
+        }
+
+        .o_data_cell input {
+            width: 100%;
+            min-width: 0;
+        }
+
+        // El desplegable se desborda de la celda a propósito: con el ancho de
+        // la columna los nombres de lista largos quedaban ilegibles.
+        .o-autocomplete--dropdown-menu {
+            min-width: 70vw;
+        }
+    }
+}
