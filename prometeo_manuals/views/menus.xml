@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_manuals_viewer" model="ir.actions.client">
+        <field name="name">Manuales</field>
+        <field name="tag">prometeo_manuals.viewer</field>
+    </record>
+
+    <menuitem id="menu_root"
+              name="Manuales"
+              action="action_manuals_viewer"
+              web_icon="prometeo_manuals,static/description/icon.png"
+              groups="base.group_user"
+              sequence="200"/>
+</odoo>

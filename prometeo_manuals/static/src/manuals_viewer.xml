@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="prometeo_manuals.ManualsViewer">
+        <div class="o_action o_prometeo_manuals d-flex flex-column h-100">
+            <div class="o_prometeo_manuals_bar d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-view">
+                <span class="fs-5 fw-bold">Manuales</span>
+                <button class="btn btn-secondary btn-sm" t-on-click="openInNewTab">
+                    <i class="fa fa-external-link me-1"/>Abrir en pestaña nueva
+                </button>
+            </div>
+            <iframe class="o_prometeo_manuals_frame" t-att-src="state.url" title="Manuales"/>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="param_url" model="ir.config_parameter">
+        <field name="key">prometeo_manuals.url</field>
+        <field name="value">https://manuales.prometeo.com.ar/</field>
+    </record>
+</odoo>
