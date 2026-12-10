@@ -4,6 +4,7 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 
 const PROMETEO_URL = "https://prometeo.com.ar/";
+const MANUALES_URL = "https://manuales.prometeo.com.ar/";
 const userMenuRegistry = registry.category("user_menuitems");
 
 // Documentación, soporte y cuenta de odoo.com llevan a sitios de Odoo.
@@ -30,3 +31,21 @@ function prometeoItem() {
 }
 
 userMenuRegistry.add("prometeo_web", prometeoItem);
+
+/**
+ * Acceso a los manuales de uso de Prometeo ERP, debajo de Soporte.
+ */
+function manualesItem() {
+    return {
+        type: "item",
+        id: "prometeo_manuales",
+        description: _t("Manuales"),
+        href: MANUALES_URL,
+        callback: () => {
+            browser.open(MANUALES_URL, "_blank");
+        },
+        sequence: 15,
+    };
+}
+
+userMenuRegistry.add("prometeo_manuales", manualesItem);
