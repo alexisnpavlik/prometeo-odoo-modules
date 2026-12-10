@@ -14,7 +14,17 @@
     "website": "https://prometeo.com.ar/",
     "license": "LGPL-3",
     "depends": ["web"],
-    "data": ["data/ir_config_parameter.xml"],
+    "data": [
+        "data/ir_config_parameter.xml",
+        "views/menus.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "prometeo_manuals/static/src/manuals_viewer.js",
+            "prometeo_manuals/static/src/manuals_viewer.xml",
+            "prometeo_manuals/static/src/manuals_viewer.scss",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": True,
