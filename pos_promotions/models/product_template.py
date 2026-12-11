@@ -83,6 +83,36 @@ class ProductTemplate(models.Model):
         compute="_compute_promotion_allowed_company_ids",
         help="Sucursales que se pueden elegir: todas a las que el usuario tiene acceso, o solo la de la promoción.",
     )
+    promotion_count = fields.Integer(
+        "Promociones", compute="_compute_promotion_count",
+        help="Promociones activas y no vencidas que incluyen este producto.",
+    )
+
+    def _promotion_for_products_domain(self):
+        """Promociones activas y no vencidas con algún producto de estas plantillas."""
+        return [
+            ("is_promotion_pack", "=", True),
+            ("promotion_pack_line_ids.product_id.product_tmpl_id", "in", self.ids),
+            "|", ("promotion_date_end", "=", False),
+            ("promotion_date_end", ">=", fields.Date.context_today(self)),
+        ]
+
+    @api.depends_context("tz")
+    def _compute_promotion_count(self):
+        """Cantidad de promociones que incluyen el producto (0 para las promociones mismas)."""
+        products = self.filtered(lambda t: t.id and not t.is_promotion_pack)
+        (self - products).promotion_count = 0
+        for template in products:
+            template.promotion_count = self.search_count(template._promotion_for_products_domain())
+
+    def action_view_promotions(self):
+        """Abre las promociones activas y no vencidas que incluyen este producto."""
+        self.ensure_one()
+        action = self.env["ir.actions.act_window"]._for_xml_id("pos_promotions.action_promotion_packs")
+        action["domain"] = self._promotion_for_products_domain()
+        action["context"] = {"create": False}
+        action["display_name"] = _("Promociones de %s", self.display_name)
+        return action
 
     @api.model
     def _promotion_allowed_companies(self):

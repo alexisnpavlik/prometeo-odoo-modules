@@ -23,3 +23,8 @@ class ProductProduct(models.Model):
         missing = wanted - {product["id"] for product in products}
         if missing:
             products.extend(self._load_product_with_domain([("id", "in", list(missing))], config_id))
+
+    def action_view_promotions(self):
+        """Desde la variante: las promociones de su producto."""
+        self.ensure_one()
+        return self.product_tmpl_id.action_view_promotions()

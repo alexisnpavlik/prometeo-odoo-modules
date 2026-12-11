@@ -104,10 +104,27 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name" string="Promoción"/>
+                <field name="promotion_pack_line_ids" string="Producto"
+                       filter_domain="[('promotion_pack_line_ids.product_id', 'ilike', self)]"/>
                 <filter name="inactive" string="Inactivos" domain="[('active', '=', False)]"/>
                 <filter name="expired" string="Vencidas"
                         domain="[('promotion_date_end', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
             </search>
+        </field>
+    </record>
+
+    <!-- Ficha del producto: botón con las promociones que lo incluyen. -->
+    <record id="product_template_form_promotions_button" model="ir.ui.view">
+        <field name="name">product.template.form.promotions.button</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_promotions" type="object" class="oe_stat_button"
+                        icon="fa-tags" invisible="promotion_count == 0">
+                    <field name="promotion_count" widget="statinfo" string="Promociones"/>
+                </button>
+            </div>
         </field>
     </record>
 
