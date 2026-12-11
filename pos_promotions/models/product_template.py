@@ -47,6 +47,10 @@ class ProductTemplate(models.Model):
         "Precio en cada sucursal", compute="_compute_promotion_branch_prices_html", sanitize=False,
     )
     promotion_branch_rule_count = fields.Integer(compute="_compute_promotion_branch_prices_html")
+    promotion_overpriced_warning = fields.Char(
+        "Aviso de promoción más cara", compute="_compute_promotion_branch_prices_html",
+        help="Se llena si la promoción cuesta más que comprar sus productos por separado.",
+    )
     promotion_expired = fields.Boolean("Vencida", compute="_compute_promotion_expired")
     promotion_status = fields.Selection(
         [("active", "Vigente"), ("scheduled", "Programada"), ("expired", "Vencida")],
@@ -265,6 +269,7 @@ class ProductTemplate(models.Model):
                     rule_count += bool(ruled)
                     rows.append((company.name, pricelist.name, regular, promo, ruled))
             template.promotion_branch_rule_count = rule_count
+            template.promotion_overpriced_warning = template._promotion_overpriced_warning(rows if lines else [])
             if not rows or not lines:
                 template.promotion_branch_prices_html = False
                 continue
@@ -288,6 +293,34 @@ class ProductTemplate(models.Model):
                 f'<th class="text-end">{_("Diferencia")}</th><th></th></tr></thead>'
                 f'<tbody>{"".join(body)}</tbody></table>'
             )
+
+    def _promotion_overpriced_warning(self, rows):
+        """Texto del aviso si la promoción sale más cara que los sueltos: por sucursal (lista de
+        sus cajas) o, si no hay cajas, contra el precio de la ficha. Solo avisa: hay combos
+        que a propósito cuestan más juntos."""
+        self.ensure_one()
+        if not self.is_promotion_pack or self.promotion_price_mode != "fixed":
+            return False
+        fmt = lambda amount: tools.format_amount(self.env, amount, self.currency_id)
+        if rows:
+            diffs = [promo - regular for _name, _pl, regular, promo, _ruled in rows]
+            over = [diff for diff in diffs if diff > 0.005]
+            if not over:
+                return False
+            low, high = min(over), max(over)
+            amount = fmt(high) if high - low < 0.005 else _("%(low)s a %(high)s", low=fmt(low), high=fmt(high))
+            return _(
+                "La promoción cuesta más que comprar los productos por separado: %(amount)s más "
+                "en %(count)s de %(total)s sucursales.",
+                amount=amount, count=len(over), total=len(rows),
+            )
+        if self.promotion_pack_regular_price and self.promotion_pack_saving < -0.005:
+            return _(
+                "La promoción cuesta más que comprar los productos por separado: %(amount)s más "
+                "que los sueltos al precio de la ficha.",
+                amount=fmt(-self.promotion_pack_saving),
+            )
+        return False
 
     @api.depends("promotion_date_start", "promotion_date_end")
     @api.depends_context("tz")

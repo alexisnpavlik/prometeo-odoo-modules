@@ -46,6 +46,12 @@
                         <label for="name" string="Nombre de la promoción"/>
                         <h1><field name="name" placeholder="p. ej. Fernet + Coca-Cola"/></h1>
                     </div>
+                    <!-- Solo aviso: hay combos que cuestan más juntos a propósito (no se bloquea). -->
+                    <div class="alert alert-warning o_promotion_overpriced" role="alert"
+                         style="background-color:#ffe0b2;border-color:#fb8c00;color:#7a3e00;"
+                         invisible="not promotion_overpriced_warning">
+                        <strong>Ojo:</strong> <field name="promotion_overpriced_warning" readonly="1" class="oe_inline"/>
+                    </div>
                     <!-- Sin categoría del POS: el pack se muestra siempre (pos_config.py y product_screen_patch.js). -->
                     <group>
                         <group>
