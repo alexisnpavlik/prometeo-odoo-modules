@@ -44,8 +44,10 @@ class TestPromotionByProduct(TransactionCase):
         self.assertEqual(self._search("PBP-MATE"), self.combo | self.solo | self.vencida)
 
     def test_search_view_has_product_field(self):
+        """El primer campo (el que usa Enter) busca por nombre de promoción o por producto."""
         arch = self.env.ref("pos_promotions.promotion_pack_search").arch
-        self.assertIn("promotion_pack_line_ids.product_id", arch)
+        first = arch.split('<field name="name"', 1)[1].split("/>", 1)[0]
+        self.assertIn("promotion_pack_line_ids.product_id", first)
 
     def test_product_counts_current_promotions(self):
         """Cuenta las promociones activas y no vencidas que incluyen el producto."""

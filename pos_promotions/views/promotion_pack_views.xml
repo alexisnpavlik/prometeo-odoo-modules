@@ -103,7 +103,8 @@
         <field name="priority">200</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" string="Promoción"/>
+                <field name="name" string="Promoción o producto"
+                       filter_domain="['|', ('name', 'ilike', self), ('promotion_pack_line_ids.product_id', 'ilike', self)]"/>
                 <field name="promotion_pack_line_ids" string="Producto"
                        filter_domain="[('promotion_pack_line_ids.product_id', 'ilike', self)]"/>
                 <filter name="inactive" string="Inactivos" domain="[('active', '=', False)]"/>
