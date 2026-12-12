@@ -65,7 +65,7 @@ class PosMetricsController(http.Controller):
     def _build_where_clause(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all'):
         # Filtro multi-compañía nativo de Odoo
         allowed_companies = tuple(request.env.companies.ids)
-        where_clause = "po.state IN ('done', 'invoiced') AND po.company_id IN %s"
+        where_clause = "po.state IN ('paid', 'done', 'invoiced') AND po.company_id IN %s"
         params = [allowed_companies]
         
         tz = self._get_timezone()
@@ -270,7 +270,7 @@ class PosMetricsController(http.Controller):
             SELECT DISTINCT pc.name 
             FROM pos_order po 
             JOIN pos_config pc ON pc.id = po.config_id 
-            WHERE po.state IN ('done', 'invoiced') 
+            WHERE po.state IN ('paid', 'done', 'invoiced') 
               AND po.company_id IN %s
             ORDER BY pc.name
         """, (allowed_companies,))
@@ -282,7 +282,7 @@ class PosMetricsController(http.Controller):
             FROM pos_order po 
             JOIN res_users ru ON ru.id = po.user_id 
             {self._employee_join('ru', 'po.company_id', 'emp')}
-            WHERE po.state IN ('done', 'invoiced') 
+            WHERE po.state IN ('paid', 'done', 'invoiced') 
               AND po.company_id IN %s
             ORDER BY 1
         """, (allowed_companies,))
@@ -293,7 +293,7 @@ class PosMetricsController(http.Controller):
             SELECT DISTINCT rc.name 
             FROM pos_order po 
             JOIN res_company rc ON rc.id = po.company_id 
-            WHERE po.state IN ('done', 'invoiced') 
+            WHERE po.state IN ('paid', 'done', 'invoiced') 
               AND po.company_id IN %s
             ORDER BY rc.name
         """, (allowed_companies,))
@@ -315,7 +315,7 @@ class PosMetricsController(http.Controller):
                 MIN(date_order AT TIME ZONE 'UTC' AT TIME ZONE %s)::date, 
                 MAX(date_order AT TIME ZONE 'UTC' AT TIME ZONE %s)::date 
             FROM pos_order 
-            WHERE state IN ('done', 'invoiced')
+            WHERE state IN ('paid', 'done', 'invoiced')
               AND company_id IN %s
         """, (tz, tz, allowed_companies))
         row = cr.fetchone()
@@ -1571,7 +1571,7 @@ class PosMetricsController(http.Controller):
             LEFT JOIN res_users           ru_o     ON ru_o.id = ps.user_id
             {self._employee_join('ru_o', 'pc.company_id', 'emp_open')}
             LEFT JOIN pos_order           po       ON po.session_id = ps.id
-                                                     AND po.state IN ('done', 'invoiced')
+                                                     AND po.state IN ('paid', 'done', 'invoiced')
             LEFT JOIN res_company         rc       ON rc.id = pc.company_id
             LEFT JOIN (
                 SELECT
