@@ -35,9 +35,9 @@ class PosDashboardMetrics extends Component {
             marginSort: "revenue",
             showFilters: false,
             activeTab: "general",
-            // Márgenes y valor de stock: "net" (sin IVA, responsable inscripto) o "gross"
-            // (con IVA: precio final contra costo + IVA de compra, monotributo/exento)
-            ivaMode: "net",
+            // Importes de todo el dashboard: "gross" (con IVA: precio final, el costo suma el IVA
+            // de compra) o "net" (sin IVA: venta neta contra costo sin IVA)
+            ivaMode: "gross",
             topSort: "revenue",
             loading: false,
             syncTime: "Cargando...",
@@ -56,8 +56,6 @@ class PosDashboardMetrics extends Component {
         this.metricsData = useState({
             kpis: {
                 total_revenue: 0,
-                total_revenue_net: 0,
-                total_tax: 0,
                 total_orders: 0,
                 refund_orders: 0,
                 ticket_average: 0,
@@ -418,6 +416,7 @@ class PosDashboardMetrics extends Component {
         this.state.cashier = "all";
         this.state.company = [];
         this.state.category = [];
+        this.state.ivaMode = "gross";
         this.state.barcode = [];
         this.state.barcodeInput = "";
         this.state.posSearch = "";
@@ -635,7 +634,8 @@ class PosDashboardMetrics extends Component {
                 company: JSON.stringify(this.companyFilter),
                 category: JSON.stringify(this.categoryFilter),
                 barcode: JSON.stringify(this.barcodeFilter),
-                limit: 50
+                limit: 50,
+                iva_mode: this.state.ivaMode
             });
             Object.assign(this.topArticlesData, data);
             setTimeout(() => this.renderTopArticlesCharts(), 50);
@@ -668,10 +668,6 @@ class PosDashboardMetrics extends Component {
         this.refreshData();
     }
 
-    get ivaLabel() {
-        return this.state.ivaMode === "gross" ? "con IVA" : "sin IVA";
-    }
-
     async loadStockValue() {
         try {
             const data = await rpc("/pos_management_metrics/stock_value", {
@@ -700,7 +696,8 @@ class PosDashboardMetrics extends Component {
             company: JSON.stringify(this.companyFilter),
             category: JSON.stringify(this.categoryFilter),
             barcode: JSON.stringify(this.barcodeFilter),
-            limit: 50
+            limit: 50,
+            iva_mode: this.state.ivaMode
         });
         window.open(`/pos_management_metrics/export_top_articles?${params.toString()}`, '_blank');
     }

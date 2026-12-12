@@ -144,9 +144,13 @@ class PosMetricsController(http.Controller):
     PURCHASE_RATE = "COALESCE(tx.purchase_rate, 0)"
     INCLUDED = "COALESCE(tx.included, FALSE)"
 
+    def _revenue_sql(self, iva_mode):
+        """Columna de venta de la línea del POS según el modo de IVA elegido en el dashboard."""
+        return "pol.price_subtotal" if self._iva_mode(iva_mode) == 'net' else "pol.price_subtotal_incl"
+
     def _iva_mode(self, iva_mode):
         """'gross' = márgenes con IVA (precio final contra costo + IVA de compra), si no 'net'."""
-        return 'gross' if iva_mode == 'gross' else 'net'
+        return 'net' if iva_mode == 'net' else 'gross'
 
     def _surcharge_products_sql(self):
         """Subconsulta con los productos de recargo de las cajas (pos_global_surcharge_button).
@@ -331,7 +335,7 @@ class PosMetricsController(http.Controller):
             "max_date": max_date
         }
 
-    def _get_period_metrics(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all'):
+    def _get_period_metrics(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross'):
         cr = request.env.cr
         where_clause, params = self._build_where_clause(start_date, end_date, pos, cashier, company, category, barcode)
         
@@ -343,28 +347,25 @@ class PosMetricsController(http.Controller):
         is_surcharge = f"pp.id IN {self._surcharge_products_sql()}"
         is_merchandise = f"NOT {is_discount} AND NOT {is_surcharge}"
         unit_cost = "COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0)"
-        purchase_rate = self.PURCHASE_RATE
-        # price_subtotal_incl ya viene neto del descuento de línea: se reconstruye el monto descontado.
+        revenue = self._revenue_sql(iva_mode)
+        # Venta y costo del mismo lado del IVA: con IVA, el costo suma el IVA de compra de la ficha
+        cost_factor = f" * (1 + {self.PURCHASE_RATE})" if self._iva_mode(iva_mode) == 'gross' else ""
+        # El subtotal ya viene neto del descuento de línea: se reconstruye el monto descontado.
         # Al 100% el subtotal es 0 y no hay de dónde despejarlo; se usa qty * price_unit.
-        line_discount = """CASE
+        line_discount = f"""CASE
                     WHEN pol.discount >= 100 THEN pol.qty * pol.price_unit
-                    WHEN pol.discount > 0 THEN pol.price_subtotal_incl * pol.discount / (100 - pol.discount)
+                    WHEN pol.discount > 0 THEN {revenue} * pol.discount / (100 - pol.discount)
                     ELSE 0 END"""
 
         query = f"""
             SELECT
-                SUM(pol.price_subtotal_incl) AS total_revenue,
-                SUM(pol.price_subtotal) AS total_revenue_net,
+                SUM({revenue}) AS total_revenue,
                 SUM(pol.qty) FILTER (WHERE {is_merchandise} AND po.amount_total >= 0) AS total_qty,
-                SUM(pol.price_subtotal_incl) FILTER (WHERE {is_merchandise}) AS products_revenue,
-                SUM(pol.price_subtotal_incl) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS costed_revenue,
-                SUM(pol.price_subtotal) FILTER (WHERE {is_merchandise}) AS products_revenue_net,
-                SUM(pol.price_subtotal) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS costed_revenue_net,
-                SUM(pol.price_subtotal) FILTER (WHERE {is_discount}) AS global_discount_net,
-                SUM(pol.qty * {unit_cost}) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS total_cost,
-                SUM(pol.qty * {unit_cost} * (1 + {purchase_rate})) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS total_cost_gross,
-                SUM(pol.price_subtotal_incl) FILTER (WHERE {is_discount}) AS global_discount,
-                SUM(pol.price_subtotal_incl) FILTER (WHERE {is_surcharge}) AS surcharge_total,
+                SUM({revenue}) FILTER (WHERE {is_merchandise}) AS products_revenue,
+                SUM({revenue}) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS costed_revenue,
+                SUM(pol.qty * {unit_cost}{cost_factor}) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS total_cost,
+                SUM({revenue}) FILTER (WHERE {is_discount}) AS global_discount,
+                SUM({revenue}) FILTER (WHERE {is_surcharge}) AS surcharge_total,
                 SUM({line_discount}) FILTER (WHERE {is_merchandise}) AS line_discount,
                 COUNT(DISTINCT pol.order_id) FILTER (WHERE po.amount_total >= 0) AS total_orders
             FROM pos_order_line pol
@@ -389,16 +390,10 @@ class PosMetricsController(http.Controller):
 
         return {
             "total_revenue": float(res.get("total_revenue") or 0.0),
-            "total_revenue_net": float(res.get("total_revenue_net") or 0.0),
             "total_qty": float(res.get("total_qty") or 0.0),
             "costed_revenue": float(res.get("costed_revenue") or 0.0),
-            # Sin IVA: el costo (standard_price) se carga sin IVA, el margen se mide contra esto
-            "products_revenue_net": float(res.get("products_revenue_net") or 0.0),
-            "costed_revenue_net": float(res.get("costed_revenue_net") or 0.0),
-            "global_discount_net": float(res.get("global_discount_net") or 0.0),
             "products_revenue": float(res.get("products_revenue") or 0.0),
             "total_cost": float(res.get("total_cost") or 0.0),
-            "total_cost_gross": float(res.get("total_cost_gross") or 0.0),
             # Negativo: es la suma de las líneas de descuento global
             "global_discount": float(res.get("global_discount") or 0.0),
             "line_discount": float(res.get("line_discount") or 0.0),
@@ -406,7 +401,7 @@ class PosMetricsController(http.Controller):
             "total_orders": int(res.get("total_orders") or 0)
         }
 
-    def _get_group_trend(self, group_by, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all'):
+    def _get_group_trend(self, group_by, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross'):
         """Facturación de cada sucursal (group_by='company') o categoría (group_by='category') en el
         período contra el período anterior de igual largo.
 
@@ -455,7 +450,7 @@ class PosMetricsController(http.Controller):
                 {group_sql} AS grupo,
                 {local_ts}::date >= %s AS actual,
                 (%s::date - {local_ts}::date) / 7 AS bloque,
-                SUM(pol.price_subtotal_incl) AS subtotal,
+                SUM({self._revenue_sql(iva_mode)}) AS subtotal,
                 SUM(pol.qty) FILTER (WHERE pp.id NOT IN {non_merch}) AS unidades
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
@@ -543,7 +538,7 @@ class PosMetricsController(http.Controller):
             "prev_end": prev_end.strftime('%Y-%m-%d'),
         }
 
-    def _get_cca_metrics(self, start_date=None, end_date=None, company='all', category='all', barcode='all', iva_mode='net'):
+    def _get_cca_metrics(self, start_date=None, end_date=None, company='all', category='all', barcode='all', iva_mode='gross'):
         """Ventas en cuenta corriente (customer_checking_account): no pasan por el POS.
 
         Cuenta los retiros confirmados (pendiente, pago parcial o pagado) por su fecha.
@@ -570,17 +565,17 @@ class PosMetricsController(http.Controller):
         params += line_params
         unit_cost = "COALESCE((pp.standard_price->>(w.company_id::text))::numeric, 0.0)"
         # El precio del retiro es el de la ficha: con o sin IVA según el impuesto/la empresa.
-        # Para el margen se pasa venta y costo al mismo lado del IVA (ver _iva_mode).
+        # Venta y costo se pasan al lado del IVA elegido (ver _iva_mode).
         sale_rate, purchase_rate, included = self.SALE_RATE, self.PURCHASE_RATE, self.INCLUDED
         if self._iva_mode(iva_mode) == 'gross':
-            margin_sale = f"CASE WHEN {included} THEN l.price_subtotal ELSE l.price_subtotal * (1 + {sale_rate}) END"
+            sale = f"CASE WHEN {included} THEN l.price_subtotal ELSE l.price_subtotal * (1 + {sale_rate}) END"
             margin_cost = f"l.quantity * {unit_cost} * (1 + {purchase_rate})"
         else:
-            margin_sale = f"CASE WHEN {included} THEN l.price_subtotal / (1 + {sale_rate}) ELSE l.price_subtotal END"
+            sale = f"CASE WHEN {included} THEN l.price_subtotal / (1 + {sale_rate}) ELSE l.price_subtotal END"
             margin_cost = f"l.quantity * {unit_cost}"
         cr.execute(f"""
             WITH lines AS (
-                SELECT w.id AS withdrawal_id, l.price_subtotal, {margin_sale} AS margin_sale, {margin_cost} AS cost,
+                SELECT w.id AS withdrawal_id, {sale} AS sale, {margin_cost} AS cost,
                        {unit_cost} > 0 AS has_cost
                 FROM cca_withdrawal_line l
                 JOIN cca_withdrawal w ON w.id = l.withdrawal_id
@@ -593,9 +588,8 @@ class PosMetricsController(http.Controller):
             )
             SELECT
                 (SELECT COUNT(DISTINCT withdrawal_id) FROM lines) AS withdrawals,
-                (SELECT SUM(price_subtotal) FROM lines) AS sales,
-                (SELECT SUM(price_subtotal) FROM lines WHERE has_cost) AS costed_revenue,
-                (SELECT SUM(margin_sale) FROM lines WHERE has_cost) AS margin_revenue,
+                (SELECT SUM(sale) FROM lines) AS sales,
+                (SELECT SUM(sale) FROM lines WHERE has_cost) AS costed_revenue,
                 (SELECT SUM(cost) FROM lines WHERE has_cost) AS cost,
                 (SELECT SUM(w.amount_surcharge) FROM cca_withdrawal w
                  WHERE w.id IN (SELECT withdrawal_id FROM lines)) AS surcharge,
@@ -606,8 +600,7 @@ class PosMetricsController(http.Controller):
         sales = float(res.get("sales") or 0.0)
         surcharge = float(res.get("surcharge") or 0.0)
         costed_revenue = float(res.get("costed_revenue") or 0.0)
-        margin_revenue = float(res.get("margin_revenue") or 0.0)
-        gross_profit = round(margin_revenue - float(res.get("cost") or 0.0), 2)
+        gross_profit = round(costed_revenue - float(res.get("cost") or 0.0), 2)
         withdrawals = int(res.get("withdrawals") or 0)
         kpis = {
             "withdrawals": withdrawals,
@@ -617,7 +610,7 @@ class PosMetricsController(http.Controller):
             "average": round((sales + surcharge) / withdrawals, 2) if withdrawals else 0.0,
             "residual": round(float(res.get("residual") or 0.0), 2),
             "gross_profit": gross_profit,
-            "margin_percent": round(gross_profit / margin_revenue * 100.0, 2) if margin_revenue > 0 else 0.0,
+            "margin_percent": round(gross_profit / costed_revenue * 100.0, 2) if costed_revenue > 0 else 0.0,
             "cost_coverage_percent": round(costed_revenue / sales * 100.0, 1) if sales > 0 else 0.0,
         }
 
@@ -647,13 +640,13 @@ class PosMetricsController(http.Controller):
         return {"kpis": kpis, "withdrawals": rows}
 
     @http.route('/pos_management_metrics/cca', type='json', auth='user')
-    def get_cca(self, start_date=None, end_date=None, company='all', category='all', barcode='all', iva_mode='net', **kwargs):
+    def get_cca(self, start_date=None, end_date=None, company='all', category='all', barcode='all', iva_mode='gross', **kwargs):
         """Pestaña Cuenta corriente: None si customer_checking_account no está instalado."""
         self._check_access()
         return self._get_cca_metrics(start_date, end_date, company, category, barcode, iva_mode)
 
     @http.route('/pos_management_metrics/stock_value', type='json', auth='user')
-    def get_stock_value(self, company='all', category='all', barcode='all', iva_mode='net', **kwargs):
+    def get_stock_value(self, company='all', category='all', barcode='all', iva_mode='gross', **kwargs):
         """Valor del stock actual por sucursal, a precio de venta y a precio de costo.
 
         Es una foto del momento: ignora fechas, caja y cajero. Sólo cuenta stock positivo en
@@ -782,9 +775,10 @@ class PosMetricsController(http.Controller):
         }
 
     @http.route('/pos_management_metrics/metrics', type='json', auth='user')
-    def get_metrics(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='net', **kwargs):
+    def get_metrics(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross', **kwargs):
         self._check_access()
         iva_mode = self._iva_mode(iva_mode)
+        revenue = self._revenue_sql(iva_mode)
         cr = request.env.cr
         tz = self._get_timezone()
         lang = self._get_lang()
@@ -813,8 +807,6 @@ class PosMetricsController(http.Controller):
         empty_response = {
             "kpis": {
                 "total_revenue": 0,
-                "total_revenue_net": 0,
-                "total_tax": 0,
                 "total_orders": 0,
                 "refund_orders": 0,
                 "ticket_average": 0,
@@ -868,9 +860,8 @@ class PosMetricsController(http.Controller):
         # 1. KPIs principales de líneas
         kpi_query = f"""
             SELECT
-                SUM(pol.price_subtotal_incl) AS total_revenue,
-                SUM(pol.price_subtotal) AS total_revenue_net,
-                SUM(pol.price_subtotal_incl) FILTER (WHERE po.amount_total >= 0) AS sales_revenue,
+                SUM({revenue}) AS total_revenue,
+                SUM({revenue}) FILTER (WHERE po.amount_total >= 0) AS sales_revenue,
                 COUNT(DISTINCT pol.order_id) FILTER (WHERE po.amount_total >= 0) AS total_orders,
                 COUNT(DISTINCT pol.order_id) FILTER (WHERE po.amount_total < 0) AS refund_orders
             FROM pos_order_line pol
@@ -887,13 +878,11 @@ class PosMetricsController(http.Controller):
         cr.execute(kpi_query, kpi_params)
         kpi_row = cr.dictfetchone()
         total_rev = float(kpi_row['total_revenue'] or 0.0)
-        total_rev_net = float(kpi_row['total_revenue_net'] or 0.0)
         # Las devoluciones (orden con total negativo) restan facturación pero no son tickets:
         # contarlas como transacciones bajaba el ticket promedio.
         total_orders = int(kpi_row['total_orders'] or 0)
         refund_orders = int(kpi_row['refund_orders'] or 0)
         sales_revenue = float(kpi_row['sales_revenue'] or 0.0)
-        total_tax = total_rev - total_rev_net
         ticket_avg = sales_revenue / total_orders if total_orders > 0 else 0.0
 
         # 2. Diferencia de arqueo de caja (Sesiones) respetando las compañías permitidas
@@ -945,8 +934,6 @@ class PosMetricsController(http.Controller):
 
         kpis = {
             "total_revenue": round(total_rev, 2),
-            "total_revenue_net": round(total_rev_net, 2),
-            "total_tax": round(total_tax, 2),
             "total_orders": total_orders,
             "refund_orders": refund_orders,
             "ticket_average": round(ticket_avg, 2),
@@ -969,7 +956,7 @@ class PosMetricsController(http.Controller):
                     EXTRACT(hour FROM (po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s))::integer AS hora,
                     rc.name AS empresa,
                     pc.name AS caja,
-                    SUM(pol.price_subtotal_incl) AS subtotal
+                    SUM({revenue}) AS subtotal
                 FROM pos_order_line pol
                 JOIN pos_order po ON po.id = pol.order_id
                 JOIN pos_config pc ON pc.id = po.config_id
@@ -999,7 +986,7 @@ class PosMetricsController(http.Controller):
                     (po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s)::date AS fecha,
                     rc.name AS empresa,
                     pc.name AS caja,
-                    SUM(pol.price_subtotal_incl) AS subtotal
+                    SUM({revenue}) AS subtotal
                 FROM pos_order_line pol
                 JOIN pos_order po ON po.id = pol.order_id
                 JOIN pos_config pc ON pc.id = po.config_id
@@ -1065,7 +1052,7 @@ class PosMetricsController(http.Controller):
         pos_query = f"""
             SELECT
                 pc.name AS punto_venta,
-                SUM(pol.price_subtotal_incl) AS subtotal
+                SUM({revenue}) AS subtotal
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN pos_config pc ON pc.id = po.config_id
@@ -1107,14 +1094,14 @@ class PosMetricsController(http.Controller):
         }
 
         # 5b. Tendencia por sucursal y por categoría contra el total
-        company_trend = self._get_group_trend('company', start_date, end_date, pos, cashier, company, category, barcode)
-        category_trend = self._get_group_trend('category', start_date, end_date, pos, cashier, company, category, barcode)
+        company_trend = self._get_group_trend('company', start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
+        category_trend = self._get_group_trend('category', start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
 
         # 6. Top 10 Productos
         prod_query = f"""
             SELECT
                 COALESCE(pt.name->>%s, pt.name->>'en_US') AS producto,
-                SUM(pol.price_subtotal_incl) AS subtotal
+                SUM({revenue}) AS subtotal
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN product_product pp ON pp.id = pol.product_id
@@ -1142,7 +1129,7 @@ class PosMetricsController(http.Controller):
         cat_query = f"""
             SELECT
                 ic.name AS categoria,
-                SUM(pol.price_subtotal_incl) AS subtotal
+                SUM({revenue}) AS subtotal
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN product_product pp ON pp.id = pol.product_id
@@ -1173,7 +1160,7 @@ class PosMetricsController(http.Controller):
         dow_query = f"""
             SELECT
                 EXTRACT(dow FROM (po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s))::integer AS dow,
-                SUM(pol.price_subtotal_incl) AS subtotal
+                SUM({revenue}) AS subtotal
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN product_product pp ON pp.id = pol.product_id
@@ -1225,7 +1212,7 @@ class PosMetricsController(http.Controller):
         hour_query = f"""
             SELECT
                 EXTRACT(hour FROM (po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s))::integer AS hora,
-                SUM(pol.price_subtotal_incl) AS subtotal
+                SUM({revenue}) AS subtotal
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN product_product pp ON pp.id = pol.product_id
@@ -1257,23 +1244,20 @@ class PosMetricsController(http.Controller):
         margin_percent = 0.0
 
         # Obtener métricas del período actual completo para KPI base
-        current_perf = self._get_period_metrics(start_date, end_date, pos, cashier, company, category, barcode)
+        current_perf = self._get_period_metrics(start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
         gross = iva_mode == 'gross'
-        cost_key = "total_cost_gross" if gross else "total_cost"
-        total_cost = round(current_perf[cost_key], 2)
+        total_cost = round(current_perf["total_cost"], 2)
         # El descuento global no se puede atribuir a un producto: se prorratea sobre la parte
         # de la venta que tiene costo cargado, la única que entra en el margen.
         # Venta y costo siempre del mismo lado del IVA: restar el costo sin IVA de la venta con IVA
         # inflaba el margen (sep/2026: 47% mostrado contra 36% real). 'net' sirve a un responsable
         # inscripto; 'gross' (precio final contra costo + IVA de compra) a monotributo/exento.
         costed_revenue = current_perf["costed_revenue"]
-        sfx = "" if gross else "_net"
-        margin_revenue = current_perf["costed_revenue" + sfx]
         discount_share = 0.0
-        if current_perf["products_revenue" + sfx]:
-            discount_share = current_perf["global_discount" + sfx] * margin_revenue / current_perf["products_revenue" + sfx]
-        margin_base = margin_revenue + discount_share
-        gross_profit = round(margin_base - current_perf[cost_key], 2)
+        if current_perf["products_revenue"]:
+            discount_share = current_perf["global_discount"] * costed_revenue / current_perf["products_revenue"]
+        margin_base = costed_revenue + discount_share
+        gross_profit = round(margin_base - current_perf["total_cost"], 2)
         if margin_base > 0:
             margin_percent = round((gross_profit / margin_base) * 100.0, 2)
         # Qué parte de la venta de productos tiene costo cargado: el margen sólo habla de esa parte
@@ -1305,7 +1289,7 @@ class PosMetricsController(http.Controller):
                 start_dt = end_dt.replace(day=1)
                 base_perf = self._get_period_metrics(
                     start_dt.strftime('%Y-%m-%d'), end_dt.strftime('%Y-%m-%d'),
-                    pos, cashier, company, category, barcode
+                    pos, cashier, company, category, barcode, iva_mode
                 )
 
             delta = (end_dt - start_dt).days + 1
@@ -1320,8 +1304,8 @@ class PosMetricsController(http.Controller):
             except ValueError:
                 yoy_end = (end_dt - datetime.timedelta(days=365)).strftime('%Y-%m-%d')
 
-            mom_perf = self._get_period_metrics(mom_start, mom_end, pos, cashier, company, category, barcode)
-            yoy_perf = self._get_period_metrics(yoy_start, yoy_end, pos, cashier, company, category, barcode)
+            mom_perf = self._get_period_metrics(mom_start, mom_end, pos, cashier, company, category, barcode, iva_mode)
+            yoy_perf = self._get_period_metrics(yoy_start, yoy_end, pos, cashier, company, category, barcode, iva_mode)
 
             if mom_perf["total_revenue"] > 0:
                 mom_growth_revenue = round(((base_perf["total_revenue"] - mom_perf["total_revenue"]) / mom_perf["total_revenue"]) * 100.0, 2)
@@ -1336,7 +1320,7 @@ class PosMetricsController(http.Controller):
             _logger.error(f"Error calculating MoM/YoY growth: {e}")
 
         # 10. Margen de ganancia por producto (net_revenue = venta del lado del IVA elegido)
-        margin_revenue_sql = "pol.price_subtotal_incl" if gross else "pol.price_subtotal"
+        margin_revenue_sql = revenue
         tax_join = self._tax_join_sql('pt.id', 'po.company_id') if gross else ""
         margin_cost_sql = "COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0)"
         if gross:
@@ -1432,8 +1416,8 @@ class PosMetricsController(http.Controller):
                 COALESCE(ic.name, 'Sin categoría') AS categoria,
                 COUNT(DISTINCT pp.id) AS productos,
                 COUNT(DISTINCT pp.id) FILTER (WHERE COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0) > 0) AS productos_con_costo,
-                SUM(pol.price_subtotal_incl) AS venta,
-                SUM(pol.price_subtotal_incl) FILTER (WHERE COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0) > 0) AS venta_con_costo
+                SUM({revenue}) AS venta,
+                SUM({revenue}) FILTER (WHERE COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0) > 0) AS venta_con_costo
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN pos_config pc ON pc.id = po.config_id
@@ -1616,7 +1600,7 @@ class PosMetricsController(http.Controller):
         return {"sessions": sessions}
 
     @http.route('/pos_management_metrics/top_articles', type='json', auth='user')
-    def get_top_articles(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', limit=50, **kwargs):
+    def get_top_articles(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', limit=50, iva_mode='gross', **kwargs):
         """Top de artículos por facturación y por unidades vendidas, respetando los filtros del dashboard."""
         self._check_access()
         cr = request.env.cr
@@ -1629,7 +1613,7 @@ class PosMetricsController(http.Controller):
             SELECT
                 COALESCE(pt.name->>%s, pt.name->>'en_US') AS producto,
                 COALESCE(ic.name, 'Sin categoría')        AS categoria,
-                SUM(pol.price_subtotal_incl)              AS facturacion,
+                SUM({self._revenue_sql(iva_mode)}) AS facturacion,
                 SUM(pol.qty)                              AS unidades
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
@@ -1669,7 +1653,7 @@ class PosMetricsController(http.Controller):
         return {"by_revenue": by_revenue, "by_units": by_units}
 
     @http.route('/pos_management_metrics/export_top_articles', type='http', auth='user')
-    def export_top_articles_xlsx(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', limit=50, **kwargs):
+    def export_top_articles_xlsx(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', limit=50, iva_mode='gross', **kwargs):
         """Exporta a Excel el top de artículos en dos hojas: por total vendido y por unidades."""
         try:
             self._check_access()
@@ -1689,7 +1673,7 @@ class PosMetricsController(http.Controller):
 
             data = self.get_top_articles(
                 start_date=start_date, end_date=end_date, pos=pos, cashier=cashier,
-                company=company, category=category, barcode=barcode, limit=limit
+                company=company, category=category, barcode=barcode, limit=limit, iva_mode=iva_mode
             )
 
             output = io.BytesIO()
@@ -1703,7 +1687,8 @@ class PosMetricsController(http.Controller):
             fmt_money = workbook.add_format({'border': 1, 'num_format': '#,##0.00'})
             fmt_qty = workbook.add_format({'border': 1, 'num_format': '#,##0'})
 
-            periodo = f"Período: {start_date or 'inicio'} a {end_date or 'hoy'}"
+            iva_txt = "sin IVA" if self._iva_mode(iva_mode) == 'net' else "con IVA"
+            periodo = f"Período: {start_date or 'inicio'} a {end_date or 'hoy'} · Importes {iva_txt}"
             sheets = [
                 (f"Top {limit} por Total Facturado", data.get("by_revenue") or []),
                 (f"Top {limit} por Unidades", data.get("by_units") or []),
