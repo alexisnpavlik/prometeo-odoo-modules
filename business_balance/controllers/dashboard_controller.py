@@ -59,7 +59,7 @@ class BblDashboardController(http.Controller):
         recurrings = env["bbl.recurring"].sudo().search([("company_id", "in", company_ids)])
         currency = env["res.company"].sudo().browse(company_ids[:1]).currency_id or env.company.currency_id
         data.update({
-            "expenses": [{
+            "expense_rows": [{
                 "id": e.id,
                 "name": e.name,
                 "amount": e.amount,

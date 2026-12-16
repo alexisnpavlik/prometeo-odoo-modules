@@ -222,6 +222,15 @@
 .bbl-profit-wrap .bbl-card-amount { font-weight: 700; font-size: 17px; }
 .bbl-profit-wrap .bbl-card-meta { color: var(--bbl-muted); font-size: 12px; }
 
+.bbl-profit-wrap .bbl-editable { cursor: pointer; border-radius: 4px; }
+.bbl-profit-wrap .bbl-editable:hover { background: var(--bbl-panel); outline: 1px dashed var(--bbl-border); }
+.bbl-profit-wrap .bbl-inline-input { width: 100%; max-width: none; }
+.bbl-profit-wrap .bbl-inline-amount { width: 140px; flex: 0 0 140px; text-align: right; }
+.bbl-profit-wrap .bbl-badge-pending { border: 0; cursor: pointer; }
+.bbl-profit-wrap .bbl-more { width: 30px; height: 30px; background: transparent; border-color: transparent; color: var(--bbl-muted); }
+.bbl-profit-wrap .bbl-card-menu { position: absolute; top: 6px; right: 6px; }
+.bbl-profit-wrap .bbl-empty-btn { display: block; margin: 10px auto 0; }
+
 @media (max-width: 768px) {
     .bbl-profit-wrap .bbl-main { padding: 14px 12px 40px; }
     .bbl-profit-wrap .bbl-header { flex-direction: column; align-items: stretch; }

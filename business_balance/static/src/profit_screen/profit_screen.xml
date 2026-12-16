@@ -65,20 +65,25 @@
                 <t t-if="d">
                     <div class="bbl-pending" t-if="d.pending_count">
                         <span><i class="fa fa-clock-o"/> <t t-esc="d.pending_count"/> <t t-esc="d.pending_count === 1 ? 'gasto fijo a confirmar' : 'gastos fijos a confirmar'"/></span>
+                        <button class="bbl-btn bbl-btn-ghost" t-on-click="confirmAll">Confirmar todos</button>
                     </div>
 
                     <section class="bbl-panel">
                         <div class="bbl-section-head">
                             <h3 class="bbl-panel-title">Gastos del mes</h3>
+                            <button class="bbl-btn" t-on-click="() => this.openExpenseDialog()"><i class="fa fa-plus"/> Agregar gasto</button>
                         </div>
-                        <div class="bbl-empty" t-if="!d.expenses.length">
+                        <div class="bbl-empty" t-if="!d.expense_rows.length">
                             Todavía no cargaste gastos este mes.
+                            <button class="bbl-btn bbl-btn-ghost bbl-empty-btn" t-on-click="() => this.openExpenseDialog()">Cargar el primero</button>
                         </div>
                         <div class="bbl-rows" t-else="">
-                            <t t-foreach="d.expenses" t-as="e" t-key="e.id">
+                            <t t-foreach="d.expense_rows" t-as="e" t-key="e.id">
                                 <div t-attf-class="bbl-row {{ e.state === 'to_confirm' ? 'bbl-row-pending' : '' }}">
                                     <div class="bbl-row-main">
-                                        <span class="bbl-row-name">
+                                        <input t-if="isEditing(e, 'name')" type="text" class="bbl-input bbl-inline-input"
+                                               t-model="state.editing.value" t-on-keydown="onEditKeydown" t-on-blur="commitEdit"/>
+                                        <span t-else="" class="bbl-row-name bbl-editable" t-on-click="() => this.startEdit(e, 'name')" title="Clic para editar">
                                             <i class="fa fa-repeat bbl-rec-icon" t-if="e.recurring" title="Se repite todos los meses"/>
                                             <t t-esc="e.name"/>
                                         </span>
@@ -87,8 +92,20 @@
                                             <t t-if="isAllCompanies and showCompanySelector"> · <t t-esc="e.company_name"/></t>
                                         </span>
                                     </div>
-                                    <span class="bbl-row-amount"><t t-esc="money(e.amount)"/></span>
-                                    <span class="bbl-badge bbl-badge-pending" t-if="e.state === 'to_confirm'">a confirmar</span>
+                                    <input t-if="isEditing(e, 'amount')" type="text" inputmode="decimal" class="bbl-input bbl-inline-input bbl-inline-amount"
+                                           t-model="state.editing.value" t-on-keydown="onEditKeydown" t-on-blur="commitEdit"/>
+                                    <span t-else="" class="bbl-row-amount bbl-editable" t-on-click="() => this.startEdit(e, 'amount')" title="Clic para editar"><t t-esc="money(e.amount)"/></span>
+                                    <button class="bbl-badge bbl-badge-pending" t-if="e.state === 'to_confirm'" t-on-click="() => this.confirmExpenses([e.id])" title="Confirmar este monto">
+                                        a confirmar <i class="fa fa-check"/>
+                                    </button>
+                                    <Dropdown position="'bottom-end'">
+                                        <button class="bbl-icon-btn bbl-more" title="Más acciones"><i class="fa fa-ellipsis-v"/></button>
+                                        <t t-set-slot="content">
+                                            <DropdownItem onSelected="() => this.openExpenseDialog(e)">Editar</DropdownItem>
+                                            <DropdownItem onSelected="() => this.openHistory(e)">Ver historial</DropdownItem>
+                                            <DropdownItem onSelected="() => this.cancelExpense(e)" class="'text-danger'">Anular</DropdownItem>
+                                        </t>
+                                    </Dropdown>
                                 </div>
                             </t>
                         </div>
@@ -97,6 +114,7 @@
                     <section class="bbl-panel">
                         <div class="bbl-section-head">
                             <h3 class="bbl-panel-title">Gastos fijos <span class="bbl-muted">(se repiten cada mes)</span></h3>
+                            <button class="bbl-btn bbl-btn-ghost" t-on-click="() => this.openRecurringDialog()"><i class="fa fa-plus"/> Nuevo fijo</button>
                         </div>
                         <div class="bbl-empty" t-if="!d.recurrings.length">
                             Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
@@ -105,6 +123,16 @@
                             <t t-foreach="d.recurrings" t-as="r" t-key="r.id">
                                 <div t-attf-class="bbl-card {{ r.paused ? 'bbl-card-paused' : '' }}">
                                     <span class="bbl-card-name"><t t-esc="r.name"/></span>
+                                    <div class="bbl-card-menu">
+                                        <Dropdown position="'bottom-end'">
+                                            <button class="bbl-icon-btn bbl-more" title="Más acciones"><i class="fa fa-ellipsis-v"/></button>
+                                            <t t-set-slot="content">
+                                                <DropdownItem onSelected="() => this.openRecurringDialog(r)">Editar</DropdownItem>
+                                                <DropdownItem onSelected="() => this.toggleRecurringPause(r)"><t t-esc="r.paused ? 'Reanudar' : 'Pausar'"/></DropdownItem>
+                                                <DropdownItem onSelected="() => this.deleteRecurring(r)" class="'text-danger'">Eliminar</DropdownItem>
+                                            </t>
+                                        </Dropdown>
+                                    </div>
                                     <span class="bbl-card-amount"><t t-esc="money(r.amount)"/></span>
                                     <span class="bbl-card-meta">
                                         Día <t t-esc="r.day"/>

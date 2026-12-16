@@ -5,6 +5,11 @@ import { Component, onWillStart, onMounted, onWillUnmount, useRef, useState } fr
 import { rpc } from "@web/core/network/rpc";
 import { loadBundle } from "@web/core/assets";
 import { user } from "@web/core/user";
+import { useService } from "@web/core/utils/hooks";
+import { Dropdown } from "@web/core/dropdown/dropdown";
+import { DropdownItem } from "@web/core/dropdown/dropdown_item";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { ExpenseDialog } from "./expense_dialog";
 
 const DEFAULT_TZ = "America/Argentina/Buenos_Aires";
 const MONTHS = [
@@ -12,10 +17,14 @@ const MONTHS = [
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 
+/** Hoy en la zona horaria del usuario, como "YYYY-MM-DD". */
+function today() {
+    return luxon.DateTime.now().setZone(user.tz || DEFAULT_TZ).toISODate();
+}
+
 /** Primer día del mes actual en la zona horaria del usuario, como "YYYY-MM-01". */
 function currentPeriod() {
-    const now = luxon.DateTime.now().setZone(user.tz || DEFAULT_TZ);
-    return `${now.year}-${String(now.month).padStart(2, "0")}-01`;
+    return `${today().slice(0, 7)}-01`;
 }
 
 /** Suma `delta` meses a un período "YYYY-MM-01". */
@@ -28,8 +37,13 @@ function shiftPeriod(period, delta) {
 export class ProfitScreen extends Component {
     static template = "business_balance.ProfitScreen";
     static props = ["*"];
+    static components = { Dropdown, DropdownItem };
 
     setup() {
+        this.orm = useService("orm");
+        this.dialog = useService("dialog");
+        this.notification = useService("notification");
+        this.action = useService("action");
         this.state = useState({
             period: currentPeriod(),
             company: "all",
@@ -38,6 +52,7 @@ export class ProfitScreen extends Component {
             filters: { companies: [], categories: [], default_company: false },
             data: null,
             loading: true,
+            editing: null,
         });
         this.chartRef = useRef("profitChart");
         this.chart = null;
@@ -172,6 +187,198 @@ export class ProfitScreen extends Component {
     formatDate(iso) {
         const [, m, d] = iso.split("-");
         return `${d}/${m}`;
+    }
+
+    // --- Escritura ---
+
+    /**
+     * Contexto de toda escritura: todas las empresas del usuario. Con web_single_company_select
+     * hay una sola activa y, mirando "Todas", editar un gasto de otra empresa chocaría con la regla.
+     */
+    get ormContext() {
+        return { context: { allowed_company_ids: this.state.filters.companies.map((c) => c.id) } };
+    }
+
+    /** Empresa para un registro nuevo: la elegida en la pantalla, o la del diálogo si se mira "Todas". */
+    targetCompany(values) {
+        return this.isAllCompanies ? values.company_id : Number(this.state.company) || this.state.filters.default_company;
+    }
+
+    /** Fecha por defecto de un gasto nuevo: hoy si se mira el mes actual, si no el último día del mes mirado. */
+    defaultDate() {
+        if (this.isCurrentMonth) {
+            return today();
+        }
+        const [y, m] = this.state.period.split("-").map(Number);
+        return luxon.DateTime.local(y, m, 1).endOf("month").toISODate();
+    }
+
+    /** Devuelve el id de la categoría elegida, creándola si el usuario escribió una nueva. */
+    async resolveCategory(values) {
+        if (!values.new_category) {
+            return values.category_id;
+        }
+        const [id] = await this.orm.create("bbl.category", [{ name: values.new_category }], this.ormContext);
+        this.state.filters.categories.push({ id, name: values.new_category });
+        return id;
+    }
+
+    /** Ejecuta una escritura, avisa el error sin relanzarlo y recarga. Devuelve true si salió bien. */
+    async run(fn) {
+        let ok = true;
+        try {
+            await fn();
+        } catch (e) {
+            ok = false;
+            const message = (e.data && e.data.message) || e.message || "No se pudo guardar.";
+            this.notification.add(message, { type: "danger" });
+        }
+        await this.refresh();
+        return ok;
+    }
+
+    openExpenseDialog(expense = null) {
+        this.dialog.add(ExpenseDialog, {
+            title: expense ? "Editar gasto" : "Agregar gasto",
+            mode: "expense",
+            isNew: !expense,
+            values: expense || { date: this.defaultDate() },
+            categories: this.state.filters.categories,
+            companies: this.state.filters.companies,
+            showCompany: !expense && this.isAllCompanies && this.showCompanySelector,
+            onSave: (values) => this.run(async () => {
+                const vals = {
+                    name: values.name,
+                    amount: values.amount,
+                    date: values.date,
+                    category_id: await this.resolveCategory(values),
+                };
+                if (expense) {
+                    await this.orm.write("bbl.expense", [expense.id], vals, this.ormContext);
+                } else {
+                    vals.company_id = this.targetCompany(values);
+                    await this.orm.call("bbl.expense", "bbl_add_expense", [vals], { make_recurring: values.repeat, ...this.ormContext });
+                }
+            }),
+        });
+    }
+
+    openRecurringDialog(recurring = null) {
+        this.dialog.add(ExpenseDialog, {
+            title: recurring ? "Editar gasto fijo" : "Nuevo gasto fijo",
+            mode: "recurring",
+            isNew: !recurring,
+            values: recurring || { day: 1 },
+            categories: this.state.filters.categories,
+            companies: this.state.filters.companies,
+            showCompany: !recurring && this.isAllCompanies && this.showCompanySelector,
+            onSave: (values) => this.run(async () => {
+                const vals = {
+                    name: values.name,
+                    amount: values.amount,
+                    day: values.day,
+                    category_id: await this.resolveCategory(values),
+                };
+                if (recurring) {
+                    await this.orm.write("bbl.recurring", [recurring.id], vals, this.ormContext);
+                } else {
+                    vals.company_id = this.targetCompany(values);
+                    await this.orm.create("bbl.recurring", [vals], this.ormContext);
+                }
+            }),
+        });
+    }
+
+    confirmExpenses(ids) {
+        return this.run(() => this.orm.call("bbl.expense", "action_confirm", [ids], this.ormContext));
+    }
+
+    confirmAll() {
+        const ids = this.state.data.expense_rows.filter((e) => e.state === "to_confirm").map((e) => e.id);
+        return this.confirmExpenses(ids);
+    }
+
+    cancelExpense(expense) {
+        this.dialog.add(ConfirmationDialog, {
+            title: "Anular gasto",
+            body: `¿Anular "${expense.name}"? Deja de contar en la ganancia y queda en el historial.`,
+            confirmLabel: "Anular",
+            cancelLabel: "Volver",
+            confirm: () => this.run(() => this.orm.call("bbl.expense", "action_cancel", [[expense.id]], this.ormContext)),
+            cancel: () => {},
+        });
+    }
+
+    openHistory(expense) {
+        this.action.doAction("business_balance.action_bbl_expense_form", {
+            props: { resId: expense.id },
+            additionalContext: this.ormContext.context,
+        });
+    }
+
+    toggleRecurringPause(recurring) {
+        return this.run(() => this.orm.call("bbl.recurring", "action_toggle_pause", [[recurring.id]], this.ormContext));
+    }
+
+    deleteRecurring(recurring) {
+        this.dialog.add(ConfirmationDialog, {
+            title: "Eliminar gasto fijo",
+            body: `¿Eliminar "${recurring.name}"? Deja de generarse cada mes. Los gastos ya cargados no se tocan.`,
+            confirmLabel: "Eliminar",
+            cancelLabel: "Volver",
+            confirm: () => this.run(() => this.orm.call("bbl.recurring", "action_archive", [[recurring.id]], this.ormContext)),
+            cancel: () => {},
+        });
+    }
+
+    // --- Edición en la fila ---
+
+    isEditing(expense, field) {
+        const ed = this.state.editing;
+        return ed && ed.id === expense.id && ed.field === field;
+    }
+
+    startEdit(expense, field) {
+        this.state.editing = { id: expense.id, field, value: String(expense[field]), original: expense[field] };
+        // autofocus no aplica a nodos insertados después de cargar la página.
+        setTimeout(() => {
+            const input = document.querySelector(".bbl-profit-wrap .bbl-inline-input");
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        });
+    }
+
+    onEditKeydown(ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.target.blur();
+        } else if (ev.key === "Escape") {
+            this.state.editing = null;
+        }
+    }
+
+    async commitEdit() {
+        const ed = this.state.editing;
+        if (!ed) {
+            return;
+        }
+        this.state.editing = null;
+        let value = ed.value.trim();
+        if (ed.field === "amount") {
+            value = Number(value.replace(/\./g, "").replace(",", "."));
+            if (!(value > 0)) {
+                this.notification.add("El monto tiene que ser mayor a cero.", { type: "warning" });
+                return;
+            }
+        } else if (!value) {
+            return;
+        }
+        if (value === ed.original) {
+            return;
+        }
+        await this.run(() => this.orm.write("bbl.expense", [ed.id], { [ed.field]: value }, this.ormContext));
     }
 
     // --- Gráfico ---

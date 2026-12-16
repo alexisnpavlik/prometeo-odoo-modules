@@ -38,9 +38,10 @@ class TestBblController(BblCommon):
         self._expense(200, date="2026-11-02", state="to_confirm")
         self._expense(999, date="2026-11-03").action_cancel()
         data = self.ctrl._bbl_month(self.env(user=self.bbl_user), "2026-11-01", "all", False)
-        self.assertEqual([e["amount"] for e in data["expenses"]], [200, 100])
+        self.assertEqual([e["amount"] for e in data["expense_rows"]], [200, 100])
+        self.assertEqual(data["expenses"], 300)
         self.assertEqual(data["pending_count"], 1)
-        self.assertEqual(data["expenses"][0]["category_name"], "Alquiler Test")
+        self.assertEqual(data["expense_rows"][0]["category_name"], "Alquiler Test")
         self.assertIn("currency_symbol", data)
 
     def test_month_payload_recurrings(self):

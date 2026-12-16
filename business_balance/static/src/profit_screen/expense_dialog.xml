@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="business_balance.ExpenseDialog">
+        <Dialog title="props.title" size="'md'">
+            <div class="bbl-dialog" t-on-keydown="onKeydown">
+                <div class="mb-3">
+                    <label class="form-label">Descripción</label>
+                    <input type="text" class="form-control" placeholder="Ej.: Alquiler, Luz, Sueldo de Juan"
+                           t-model="state.name" t-att-class="{'is-invalid': state.errors.name}" autofocus="autofocus"/>
+                    <div class="invalid-feedback" t-if="state.errors.name"><t t-esc="state.errors.name"/></div>
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label">Monto</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="text" inputmode="decimal" class="form-control" placeholder="0"
+                                   t-model="state.amount" t-att-class="{'is-invalid': state.errors.amount}"/>
+                        </div>
+                        <div class="text-danger small" t-if="state.errors.amount"><t t-esc="state.errors.amount"/></div>
+                    </div>
+                    <div class="col-6 mb-3" t-if="isExpense">
+                        <label class="form-label">Fecha</label>
+                        <input type="date" class="form-control" t-model="state.date" t-att-class="{'is-invalid': state.errors.date}"/>
+                        <div class="invalid-feedback" t-if="state.errors.date"><t t-esc="state.errors.date"/></div>
+                    </div>
+                    <div class="col-6 mb-3" t-else="">
+                        <label class="form-label">Día del mes</label>
+                        <input type="number" min="1" max="28" class="form-control" t-model="state.day" t-att-class="{'is-invalid': state.errors.day}"/>
+                        <div class="invalid-feedback" t-if="state.errors.day"><t t-esc="state.errors.day"/></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Categoría</label>
+                    <select class="form-select" t-model="state.categoryId" t-att-class="{'is-invalid': state.errors.category}">
+                        <option value="">Elegí una…</option>
+                        <t t-foreach="props.categories" t-as="c" t-key="c.id">
+                            <option t-att-value="c.id"><t t-esc="c.name"/></option>
+                        </t>
+                        <option t-att-value="NEW_CATEGORY">+ Nueva categoría…</option>
+                    </select>
+                    <input type="text" class="form-control mt-2" placeholder="Nombre de la categoría nueva"
+                           t-if="state.categoryId === NEW_CATEGORY" t-model="state.newCategory"/>
+                    <div class="text-danger small" t-if="state.errors.category"><t t-esc="state.errors.category"/></div>
+                </div>
+                <div class="mb-3" t-if="props.showCompany">
+                    <label class="form-label">Empresa</label>
+                    <select class="form-select" t-model="state.companyId" t-att-class="{'is-invalid': state.errors.company}">
+                        <option value="">Elegí una…</option>
+                        <t t-foreach="props.companies" t-as="c" t-key="c.id">
+                            <option t-att-value="c.id"><t t-esc="c.name"/></option>
+                        </t>
+                    </select>
+                    <div class="invalid-feedback" t-if="state.errors.company"><t t-esc="state.errors.company"/></div>
+                </div>
+                <div class="form-check" t-if="isExpense and props.isNew">
+                    <input type="checkbox" class="form-check-input" id="bbl_repeat" t-model="state.repeat"/>
+                    <label class="form-check-label" for="bbl_repeat">Se repite todos los meses</label>
+                </div>
+                <p class="text-muted small mt-2 mb-0" t-if="!isExpense and !props.isNew">
+                    El cambio vale para los meses que vienen. Los gastos ya creados no cambian.
+                </p>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="save" t-att-disabled="state.saving">Guardar</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
