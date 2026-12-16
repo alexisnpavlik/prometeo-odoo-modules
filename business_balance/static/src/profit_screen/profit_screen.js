@@ -88,20 +88,30 @@ export class ProfitScreen extends Component {
     // --- Datos ---
 
     async load() {
+        // Solo la última consulta pinta: si el usuario cambió de mes mientras cargaba, la anterior se descarta
+        const seq = (this.loadSeq = (this.loadSeq || 0) + 1);
         this.state.loading = true;
         this.state.syncTime = "Sincronizando...";
         try {
-            this.state.data = await rpc("/business_balance/month", {
+            const data = await rpc("/business_balance/month", {
                 period: this.state.period,
                 company: JSON.stringify(this.state.companies),
                 with_vat: this.state.withVat,
             });
+            if (seq !== this.loadSeq) {
+                return;
+            }
+            this.state.data = data;
             this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
         } catch (e) {
-            this.state.syncTime = "Error de sincronización";
+            if (seq === this.loadSeq) {
+                this.state.syncTime = "Error de sincronización";
+            }
             throw e;
         } finally {
-            this.state.loading = false;
+            if (seq === this.loadSeq) {
+                this.state.loading = false;
+            }
         }
     }
 
@@ -227,8 +237,14 @@ export class ProfitScreen extends Component {
         return chosen.length ? all.filter((c) => chosen.includes(c.id)) : all;
     }
 
+    /** Alguna empresa del usuario es RI: se muestra el selector Sin/Con IVA en la barra lateral. */
     get hasVatCompany() {
         return this.state.filters.companies.some((c) => c.vat_registered);
+    }
+
+    /** Las empresas que se están mirando tienen IVA: las etiquetas "con/sin IVA" aplican a estos números. */
+    get vatApplies() {
+        return Boolean(this.state.data && this.state.data.show_vat_selector);
     }
 
     companyLabel(ids) {

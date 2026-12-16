@@ -48,7 +48,7 @@ class TestBblController(BblCommon):
 
     def test_malformed_company_rejected(self):
         env = self.env(user=self.bbl_user)
-        for bad in ("abc", "[1, ", {"id": 1}, ["x"]):
+        for bad in ("abc", "[1, ", {"id": 1}, ["x"], "[Infinity]", "[" * 5000 + "]" * 5000):
             with self.assertRaises(AccessError):
                 self.ctrl._bbl_company_ids(env, bad)
 

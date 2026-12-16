@@ -27,14 +27,14 @@ class BblDashboardController(http.Controller):
             if company.startswith("["):
                 try:
                     company = json.loads(company)
-                except ValueError:
+                except (ValueError, RecursionError):
                     raise AccessError("Empresa inválida.")
         if company in (None, "", "all", False):
             return allowed
         ids = company if isinstance(company, list) else [company]
         try:
             ids = [int(c) for c in ids]
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             raise AccessError("Empresa inválida.")
         if not ids:
             return allowed

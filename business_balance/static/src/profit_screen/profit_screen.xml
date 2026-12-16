@@ -145,7 +145,7 @@
                         <div class="bbl-title-block">
                             <h1>Rentabilidad del negocio</h1>
                             <span class="bbl-header-sub">
-                                <t t-esc="periodLabel(state.period)"/> · <t t-esc="companyLabel(state.companies)"/><t t-if="hasVatCompany"> · <t t-esc="state.withVat ? 'con IVA' : 'sin IVA'"/></t>
+                                <t t-esc="periodLabel(state.period)"/> · <t t-esc="companyLabel(state.companies)"/><t t-if="vatApplies"> · <t t-esc="state.withVat ? 'con IVA' : 'sin IVA'"/></t>
                             </span>
                         </div>
                     </div>
@@ -209,7 +209,7 @@
                                     </div>
                                 </div>
                                 <div class="kpi-value"><t t-esc="money(d.sales)"/></div>
-                                <div class="kpi-footer"><span class="kpi-subtext"><t t-esc="hasVatCompany ? (state.withVat ? 'Con IVA' : 'Sin IVA') : 'Total del mes'"/></span></div>
+                                <div class="kpi-footer"><span class="kpi-subtext"><t t-esc="vatApplies ? (state.withVat ? 'Con IVA' : 'Sin IVA') : 'Total del mes'"/></span></div>
                             </div>
                         </div>
 
@@ -356,13 +356,14 @@
                                             <th t-if="showCompanyColumn">Empresa</th>
                                             <th class="num">Día</th>
                                             <th class="num">Monto</th>
+                                            <th class="num">Próximo mes</th>
                                             <th>Estado</th>
                                             <th class="bbl-col-menu"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr t-if="!d.recurrings.length">
-                                            <td t-att-colspan="showCompanyColumn ? 7 : 6" class="text-center text-muted empty-row">
+                                            <td t-att-colspan="showCompanyColumn ? 8 : 7" class="text-center text-muted empty-row">
                                                 Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
                                             </td>
                                         </tr>
@@ -372,7 +373,8 @@
                                                 <td class="cell-secondary"><t t-esc="r.category_name"/></td>
                                                 <td class="cell-secondary" t-if="showCompanyColumn"><t t-esc="r.company_name"/></td>
                                                 <td class="num"><t t-esc="r.day"/></td>
-                                                <td class="num cell-strong"><t t-esc="money(r.next_amount)"/></td>
+                                                <td class="num cell-strong"><t t-esc="money(r.amount)"/></td>
+                                                <td class="num cell-secondary"><t t-esc="money(r.next_amount)"/></td>
                                                 <td>
                                                     <span t-if="r.paused" class="stock-badge bbl-muted-badge">Pausado</span>
                                                     <span t-else="" class="stock-badge bbl-ok">Activo</span>
