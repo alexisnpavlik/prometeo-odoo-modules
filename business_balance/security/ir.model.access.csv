@@ -1,5 +1,2 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_bbl_account_user,bbl.account user,model_bbl_account,group_bbl_user,1,1,1,1
 access_bbl_category_user,bbl.category user,model_bbl_category,group_bbl_user,1,1,1,1
-access_bbl_move_user,bbl.move user,model_bbl_move,group_bbl_user,1,1,1,1
-access_bbl_adjust_wizard_user,bbl.adjust.wizard user,model_bbl_adjust_wizard,group_bbl_user,1,1,1,1

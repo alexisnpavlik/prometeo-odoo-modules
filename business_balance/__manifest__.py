@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 {
-    "name": "Balance del Negocio",
-    "version": "18.0.1.0.0",
+    "name": "Rentabilidad",
+    "version": "18.0.2.0.0",
     "category": "Accounting",
-    "summary": "Registro de gastos, ingresos, retiros y ajustes de caja con dashboard de ganancia neta",
+    "summary": "Rentabilidad del negocio: ventas, compras y gastos en una pantalla",
     "description": """
-        Control de gestión propio: cuentas de dinero (caja, banco, billeteras), categorías
-        de ingreso y gasto, y movimientos manuales con historial.
+        Pantalla única para saber si el negocio es rentable:
+        Ganancia = Ventas (POS y facturas) - Compras confirmadas - Gastos.
 
-        El dashboard junta lo cargado a mano con las ventas POS, facturas, cobros de
-        cuenta corriente y compras para mostrar la ganancia neta del período.
+        Los gastos se cargan y editan en la misma pantalla; los gastos fijos
+        (alquiler, sueldos, servicios) se generan solos cada mes.
 
         No genera asientos contables ni toca la contabilidad fiscal.
     """,
@@ -20,16 +20,10 @@
     "data": [
         "security/security.xml",
         "security/ir.model.access.csv",
-        "data/ir_sequence.xml",
         "data/bbl_category_data.xml",
-        "views/bbl_adjust_wizard_views.xml",
         "views/res_config_settings_views.xml",
-        "views/pos_payment_method_views.xml",
-        "views/account_journal_views.xml",
         "views/dashboard_views.xml",
-        "views/bbl_account_views.xml",
         "views/bbl_category_views.xml",
-        "views/bbl_move_views.xml",
         "views/menu_views.xml",
     ],
     "assets": {

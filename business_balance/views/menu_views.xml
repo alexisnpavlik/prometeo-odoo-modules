@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_bbl_root"
-              name="Balance"
+              name="Rentabilidad"
               action="action_bbl_dashboard"
               web_icon="business_balance,static/description/icon.png"
               groups="business_balance.group_bbl_user"
               sequence="100"/>
 
-    <menuitem id="menu_bbl_dashboard" name="Dashboard" parent="menu_bbl_root" action="action_bbl_dashboard" sequence="1"/>
-    <menuitem id="menu_bbl_move" name="Movimientos" parent="menu_bbl_root" action="action_bbl_move" sequence="10"/>
-    <menuitem id="menu_bbl_account" name="Cuentas" parent="menu_bbl_root" action="action_bbl_account" sequence="20"/>
     <menuitem id="menu_bbl_config" name="Configuración" parent="menu_bbl_root" sequence="90"/>
     <menuitem id="menu_bbl_category" name="Categorías" parent="menu_bbl_config" action="action_bbl_category" sequence="10"/>
 </odoo>

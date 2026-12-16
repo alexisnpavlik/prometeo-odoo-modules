@@ -6,27 +6,15 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app string="Balance" name="business_balance" groups="business_balance.group_bbl_user">
-                    <block title="Fuentes automáticas" name="bbl_sources">
-                        <setting string="Ventas POS" help="Las ventas del punto de venta suman a los ingresos.">
-                            <field name="bbl_include_pos"/>
-                            <field name="bbl_has_checking" invisible="1"/>
-                            <field name="bbl_has_purchase" invisible="1"/>
-                        </setting>
-                        <setting string="Facturas fuera del POS" help="Las facturas de cliente que no vienen del POS suman a los ingresos. Dejalo apagado si facturás a mano ventas que ya cobraste en el POS: se contarían dos veces.">
+                <app string="Rentabilidad" name="business_balance" groups="business_balance.group_bbl_user">
+                    <field name="bbl_has_purchase" invisible="1"/>
+                    <block title="Ventas" name="bbl_sales">
+                        <setting string="Facturas fuera del POS" help="Las facturas de cliente que no vienen del POS suman a las ventas. Dejalo apagado si facturás a mano ventas que ya cobraste en el POS: se contarían dos veces.">
                             <field name="bbl_include_invoices"/>
                         </setting>
-                        <setting string="Cobros de cuenta corriente" help="Los pagos de clientes en cuenta corriente suman a los ingresos." invisible="not bbl_has_checking">
-                            <field name="bbl_include_checking"/>
-                            <div class="content-group mt-2" invisible="not bbl_include_checking">
-                                <div class="row"><label for="bbl_method_cash_account_id" string="Efectivo" class="col-lg-4 o_light_label"/><field name="bbl_method_cash_account_id"/></div>
-                                <div class="row"><label for="bbl_method_transfer_account_id" string="Transferencia" class="col-lg-4 o_light_label"/><field name="bbl_method_transfer_account_id"/></div>
-                                <div class="row"><label for="bbl_method_card_account_id" string="Tarjeta" class="col-lg-4 o_light_label"/><field name="bbl_method_card_account_id"/></div>
-                                <div class="row"><label for="bbl_method_check_account_id" string="Cheque" class="col-lg-4 o_light_label"/><field name="bbl_method_check_account_id"/></div>
-                                <div class="row"><label for="bbl_method_other_account_id" string="Otro" class="col-lg-4 o_light_label"/><field name="bbl_method_other_account_id"/></div>
-                            </div>
-                        </setting>
-                        <setting string="Las compras de inventario restan del balance" help="Las órdenes de compra confirmadas suman a los gastos. No mueven el saldo de ninguna cuenta." invisible="not bbl_has_purchase">
+                    </block>
+                    <block title="Compras" name="bbl_purchases" invisible="not bbl_has_purchase">
+                        <setting string="Las compras restan de la ganancia" help="Las órdenes de compra confirmadas en el mes restan de la ganancia de ese mes.">
                             <field name="bbl_purchases_subtract"/>
                         </setting>
                     </block>
