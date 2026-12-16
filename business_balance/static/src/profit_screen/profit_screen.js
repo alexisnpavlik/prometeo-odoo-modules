@@ -1,22 +1,18 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { Component, onWillStart, onMounted, onWillUnmount, useExternalListener, useRef, useState } from "@odoo/owl";
+import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl";
 import { rpc } from "@web/core/network/rpc";
-import { loadBundle } from "@web/core/assets";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { ExpenseDialog } from "./expense_dialog";
-import { formatAmountInput, parseAmount, pickCompany } from "./utils";
+import { ProfitBreakdown, ProfitOverview } from "./profit_charts";
+import { capitalize, formatAmountInput, formatMoney, formatPct, monthName, parseAmount, pickCompany, variation } from "./utils";
 
 const DEFAULT_TZ = "America/Argentina/Buenos_Aires";
-const MONTHS = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-];
 
 /** Hoy en la zona horaria del usuario, como "YYYY-MM-DD". */
 function today() {
@@ -38,7 +34,7 @@ function shiftPeriod(period, delta) {
 export class ProfitScreen extends Component {
     static template = "business_balance.ProfitScreen";
     static props = ["*"];
-    static components = { Dropdown, DropdownItem };
+    static components = { Dropdown, DropdownItem, ProfitBreakdown, ProfitOverview };
 
     setup() {
         this.orm = useService("orm");
@@ -62,8 +58,6 @@ export class ProfitScreen extends Component {
         });
         // Lo que se edita en la barra lateral: pasa a state recién con "Aplicar", como en los demás dashboards
         this.draft = useState(this.pickFilters(this.state));
-        this.chartRef = useRef("profitChart");
-        this.chart = null;
 
         // Cierra el panel de empresas al hacer clic fuera del filtro
         useExternalListener(window, "click", () => {
@@ -71,16 +65,9 @@ export class ProfitScreen extends Component {
         });
 
         onWillStart(async () => {
-            try {
-                await loadBundle("web.chartjs_lib");
-            } catch (e) {
-                console.warn("Chart.js no disponible", e);
-            }
             this.state.filters = await rpc("/business_balance/filters", {});
             await this.load();
         });
-        onMounted(() => this.renderChart());
-        onWillUnmount(() => this.destroyChart());
     }
 
     // --- Datos ---
@@ -114,7 +101,6 @@ export class ProfitScreen extends Component {
 
     async refresh() {
         await this.load();
-        this.renderChart();
     }
 
     // --- Barra lateral (borrador) ---
@@ -199,14 +185,7 @@ export class ProfitScreen extends Component {
     }
 
     periodLabel(period) {
-        const [y, m] = period.split("-").map(Number);
-        const name = MONTHS[m - 1];
-        return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
-    }
-
-    get prevMonthName() {
-        const [, m] = shiftPeriod(this.state.period, -1).split("-").map(Number);
-        return MONTHS[m - 1];
+        return `${capitalize(monthName(period))} ${period.slice(0, 4)}`;
     }
 
     get showCompanySelector() {
@@ -250,29 +229,37 @@ export class ProfitScreen extends Component {
     toggleTheme() {
         this.state.theme = this.state.theme === "dark" ? "light" : "dark";
         localStorage.setItem("bbl_theme", this.state.theme);
-        this.renderChart();
     }
 
     // --- Formato ---
 
     money(value) {
-        const symbol = (this.state.data && this.state.data.currency_symbol) || "$";
-        const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(Math.abs(value || 0));
-        return `${value < 0 ? "−" : ""}${symbol} ${number}`;
+        return formatMoney(value, (this.state.data && this.state.data.currency_symbol) || "$");
     }
 
-    get variationText() {
-        const v = this.state.data.variation_pct;
-        if (v === null || v === undefined) {
-            return "";
+    /**
+     * Cambio de un total contra el mes anterior, para el pie de su tarjeta. `good` = "up" si subir es
+     * bueno; sin él no se colorea (comprar más no es bueno ni malo por sí solo).
+     */
+    change(key, good) {
+        const { prev, has_data } = this.state.data;
+        const month = monthName(prev.period);
+        const previous = prev.partial ? `mismos días de ${month}` : month;
+        if (!has_data || !prev.has_data) {
+            return { text: has_data ? `Sin datos en ${month}` : "Sin movimientos" };
         }
-        const arrow = v > 0 ? "▲" : v < 0 ? "▼" : "=";
-        return `${arrow} ${Math.abs(v)} % vs ${this.prevMonthName}`;
-    }
-
-    get variationClass() {
-        const v = this.state.data.variation_pct;
-        return !v ? "" : v > 0 ? "bbl-up" : "bbl-down";
+        const pct = this.state.data[key] < 0 ? null : variation(this.state.data[key], prev[key]);
+        if (pct === null) {
+            return { text: `${capitalize(previous)}: ${this.money(prev[key])}` };
+        }
+        if (!pct) {
+            return { text: `Casi igual que ${previous}` };
+        }
+        return {
+            arrow: `${pct > 0 ? "▲" : "▼"} ${formatPct(Math.abs(pct))}`,
+            tone: good ? (pct > 0 ? "bbl-good" : "bbl-bad") : "",
+            text: `vs ${previous}`,
+        };
     }
 
     formatDate(iso) {
@@ -381,6 +368,11 @@ export class ProfitScreen extends Component {
         });
     }
 
+    /** Desde los gráficos: diálogo de gasto nuevo. */
+    addExpense() {
+        this.openExpenseDialog();
+    }
+
     confirmExpenses(ids) {
         return this.run(() => this.orm.call("bbl.expense", "action_confirm", [ids], this.ormContext));
     }
@@ -471,60 +463,6 @@ export class ProfitScreen extends Component {
             return;
         }
         await this.run(() => this.orm.write("bbl.expense", [ed.id], { [ed.field]: value }, this.ormContext));
-    }
-
-    // --- Gráfico ---
-
-    destroyChart() {
-        if (this.chart) {
-            this.chart.destroy();
-            this.chart = null;
-        }
-    }
-
-    renderChart() {
-        this.destroyChart();
-        const canvas = this.chartRef.el;
-        if (!window.Chart || !canvas || !this.state.data) {
-            return;
-        }
-        const light = this.state.theme === "light";
-        Chart.defaults.color = light ? "#475569" : "#94a3b8";
-        const series = this.state.data.series;
-        const colors = series.map((s) => {
-            const selected = s.period === this.state.period;
-            if (s.profit >= 0) {
-                return selected ? "#16a34a" : "rgba(34, 197, 94, 0.45)";
-            }
-            return selected ? "#dc2626" : "rgba(239, 68, 68, 0.45)";
-        });
-        this.chart = new Chart(canvas, {
-            type: "bar",
-            data: {
-                labels: series.map((s) => s.label),
-                datasets: [{ data: series.map((s) => s.profit), backgroundColor: colors, borderRadius: 6, maxBarThickness: 48 }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                onClick: (_ev, elements) => {
-                    if (elements.length) {
-                        this.goToPeriod(series[elements[0].index].period);
-                    }
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: (ctx) => this.money(ctx.raw) } },
-                },
-                scales: {
-                    x: { grid: { display: false } },
-                    y: {
-                        grid: { color: light ? "rgba(15,23,42,0.08)" : "rgba(148,163,184,0.12)" },
-                        ticks: { callback: (v) => this.money(v), maxTicksLimit: 5 },
-                    },
-                },
-            },
-        });
     }
 }
 

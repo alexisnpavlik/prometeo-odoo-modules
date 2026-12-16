@@ -29,3 +29,73 @@ export function formatAmountInput(value) {
 export function pickCompany(dialogCompany, filterCompany, defaultCompany) {
     return Number(dialogCompany) || Number(filterCompany) || defaultCompany;
 }
+
+const MONTHS = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+const NBSP = " ";
+
+export function capitalize(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Nombre del mes de un período "YYYY-MM-01", en minúscula. */
+export function monthName(period) {
+    return MONTHS[Number(period.split("-")[1]) - 1];
+}
+
+/** Monto entero con símbolo y signo menos tipográfico: "− $ 1.234". No se corta en dos líneas. */
+export function formatMoney(value, symbol = "$") {
+    const rounded = Math.round(value || 0);
+    const number = new Intl.NumberFormat("es-AR").format(Math.abs(rounded));
+    return `${rounded < 0 ? `−${NBSP}` : ""}${symbol}${NBSP}${number}`;
+}
+
+/** Monto abreviado para ejes y pantallas angostas: "178,7 M", "850 mil", "320". */
+export function formatShort(value) {
+    const abs = Math.abs(value || 0);
+    const number = (n, digits) => new Intl.NumberFormat("es-AR", { maximumFractionDigits: digits }).format(n);
+    let text = number(abs, 0);
+    if (abs >= 999500) {
+        text = `${number(abs / 1e6, 1)}${NBSP}M`;
+    } else if (abs >= 1000) {
+        text = `${number(abs / 1e3, 0)}${NBSP}mil`;
+    }
+    return value < 0 ? `−${text}` : text;
+}
+
+/** Porcentaje entero "17 %", con signo menos tipográfico si es negativo. */
+export function formatPct(value) {
+    return `${value < 0 ? "−" : ""}${Math.abs(value)}${NBSP}%`;
+}
+
+/**
+ * Reparte `total` en pesos enteros de cada $ 100 entre `values`. Los enteros suman lo mismo que el
+ * reparto exacto redondeado (los pesos que faltan van a los restos más grandes).
+ */
+export function splitPer100(values, total) {
+    const exact = values.map((v) => (v / total) * 100);
+    const result = exact.map(Math.floor);
+    const missing = Math.round(exact.reduce((a, b) => a + b, 0)) - result.reduce((a, b) => a + b, 0);
+    exact
+        .map((v, i) => [v - result[i], i])
+        .sort((a, b) => b[0] - a[0])
+        .slice(0, missing)
+        .forEach(([, i]) => result[i]++);
+    return result;
+}
+
+/** Eje desde 0 hasta un tope redondo con 3 a 6 marcas que cubre `max`. */
+export function axisFor(max) {
+    const top = max > 0 ? max : 1;
+    const base = 10 ** Math.floor(Math.log10(top));
+    const step = [0.2, 0.5, 1, 2].map((f) => f * base).find((s) => top / s <= 5);
+    const count = Math.ceil(top / step - 1e-9);
+    return { top: count * step, ticks: Array.from({ length: count + 1 }, (_, i) => i * step) };
+}
+
+/** Variación en % entera contra un valor anterior positivo; null si no se puede comparar. */
+export function variation(value, previous) {
+    return previous > 0 ? Math.round((value / previous - 1) * 100) : null;
+}

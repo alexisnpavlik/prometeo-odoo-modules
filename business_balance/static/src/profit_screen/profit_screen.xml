@@ -34,6 +34,11 @@
         </Dropdown>
     </t>
 
+    <!-- Pie de una tarjeta: cambio contra el mes anterior. Parámetro: c {arrow, tone, text} -->
+    <t t-name="business_balance.KpiChange">
+        <span class="kpi-subtext"><span t-if="c.arrow" t-att-class="c.tone"><t t-esc="c.arrow"/> </span><t t-esc="c.text"/></span>
+    </t>
+
     <t t-name="business_balance.ProfitScreen">
         <div t-att-class="'bbl-dashboard-wrap ' + (state.theme === 'light' ? 'theme-light' : '')">
 
@@ -143,6 +148,7 @@
                     </div>
 
                     <div class="header-right">
+                        <button class="btn btn-primary bbl-add-btn" t-on-click="() => this.openExpenseDialog()">+ Agregar gasto</button>
                         <button class="sidebar-toggle" t-on-click="toggleFilters" title="Filtros">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -184,7 +190,7 @@
                                 </div>
                                 <div t-att-class="'kpi-value ' + (d.profit &lt; 0 ? 'bbl-loss' : 'bbl-gain')"><t t-esc="money(d.profit)"/></div>
                                 <div class="kpi-footer">
-                                    <span t-att-class="'kpi-subtext ' + variationClass"><t t-esc="variationText or (d.show_vat ? 'Ventas − compras − gastos − IVA' : 'Ventas − compras − gastos')"/></span>
+                                    <t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('profit', 'up')"/></t>
                                 </div>
                             </div>
                         </div>
@@ -201,17 +207,11 @@
                                     </div>
                                 </div>
                                 <div class="kpi-value"><t t-esc="money(d.sales)"/></div>
-                                <div class="kpi-footer bbl-sales-split">
-                                    <t t-if="d.show_vat">
-                                        <span class="kpi-subtext">Facturado <strong t-esc="money(d.invoiced)"/><t t-if="d.invoiced_pct !== null"> (<t t-esc="d.invoiced_pct"/> %)</t></span>
-                                        <span class="kpi-subtext">Sin facturar <strong t-esc="money(d.not_invoiced)"/></span>
-                                    </t>
-                                    <span t-else="" class="kpi-subtext">Total del mes</span>
-                                </div>
+                                <div class="kpi-footer"><t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('sales', 'up')"/></t></div>
                             </div>
                         </div>
 
-                        <div class="kpi-card shadow-glow purple" t-if="d.has_purchase">
+                        <div class="kpi-card shadow-glow bbl-kpi-buy" t-if="d.has_purchase">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title">Compras</span>
@@ -223,11 +223,11 @@
                                     </div>
                                 </div>
                                 <div class="kpi-value"><t t-esc="money(d.purchases)"/></div>
-                                <div class="kpi-footer"><span class="kpi-subtext"><t t-esc="d.purchases_pct === null ? 'Sin ventas este mes' : d.purchases_pct + ' % de las ventas'"/></span></div>
+                                <div class="kpi-footer"><t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('purchases')"/></t></div>
                             </div>
                         </div>
 
-                        <div class="kpi-card shadow-glow amber">
+                        <div class="kpi-card shadow-glow bbl-kpi-exp">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title">Gastos</span>
@@ -241,13 +241,13 @@
                                 <div class="kpi-value"><t t-esc="money(d.expenses)"/></div>
                                 <div class="kpi-footer">
                                     <span class="kpi-subtext">
-                                        <t t-esc="d.expense_rows.length"/> <t t-esc="d.expense_rows.length === 1 ? 'gasto' : 'gastos'"/><t t-if="d.pending_count"> · <t t-esc="d.pending_count"/> a confirmar</t>
+                                        <t t-if="!d.expense_rows.length">Sin gastos cargados</t><t t-else=""><t t-esc="d.expense_rows.length"/> <t t-esc="d.expense_rows.length === 1 ? 'gasto' : 'gastos'"/></t><t t-if="d.pending_count"> · <t t-esc="d.pending_count"/> a confirmar</t>
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="kpi-card shadow-glow red" t-if="d.show_vat">
+                        <div class="kpi-card shadow-glow bbl-kpi-vat" t-if="d.show_vat">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title">IVA facturado</span>
@@ -258,24 +258,13 @@
                                     </div>
                                 </div>
                                 <div class="kpi-value"><t t-esc="money(d.vat)"/></div>
-                                <div class="kpi-footer"><span class="kpi-subtext">De las facturas emitidas</span></div>
+                                <div class="kpi-footer"><t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('vat')"/></t></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- ============ GRÁFICO (canvas siempre montado) ============ -->
-                    <div class="glass-panel padded">
-                        <div class="section-header">
-                            <div>
-                                <h3>Ganancia de los últimos 6 meses</h3>
-                                <p class="section-sub">Tocá una barra para ver ese mes</p>
-                            </div>
-                            <t t-call="business_balance.InfoTip">
-                                <t t-set="tip" t-value="'Cada barra es ventas − compras − gastos del mes, menos el IVA de lo facturado si la empresa es Responsable Inscripto. No se descuenta el IVA de las compras: es una estimación, no la liquidación de impuestos. Un mes con mucha compra puede verse como pérdida aunque esa mercadería se venda después.'"/>
-                            </t>
-                        </div>
-                        <div class="bbl-chart-box"><canvas t-ref="profitChart"/></div>
-                    </div>
+                    <ProfitOverview t-if="d" data="d" selected="state.period"
+                                    onSelectMonth.bind="goToPeriod" onAddExpense.bind="addExpense"/>
 
                     <t t-if="d">
                         <!-- ============ GASTOS DEL MES ============ -->
@@ -401,6 +390,14 @@
                                 </table>
                             </div>
                         </div>
+
+                        <ProfitBreakdown data="d"/>
+
+                        <p class="bbl-note">
+                            Ganancia = ventas − compras − gastos<t t-if="d.show_vat"> − IVA de lo facturado</t>. Es una estimación para
+                            decidir, no la liquidación de impuestos<t t-if="d.show_vat">: no descuenta el IVA de las compras</t>. Un mes con
+                            mucha compra puede dar pérdida aunque esa mercadería se venda después.
+                        </p>
                     </t>
                 </div>
             </main>

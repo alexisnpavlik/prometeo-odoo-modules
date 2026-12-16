@@ -10,7 +10,6 @@ from odoo import api, fields, models
 POS_DONE_STATES = ("paid", "done", "invoiced")
 DEFAULT_TZ = "America/Argentina/Buenos_Aires"
 EXPENSE_COUNTED_STATES = ("to_confirm", "confirmed")
-MONTH_LABELS = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 SERIES_MONTHS = 6
 
 
@@ -36,9 +35,9 @@ class BblReport(models.AbstractModel):
 
     @api.model
     def _bbl_sum(self, model, domain, field):
-        """Suma de `field` sobre `model` con `domain`, leyendo con sudo."""
-        rows = self.env[model].sudo()._read_group(domain, aggregates=[f"{field}:sum"])
-        return (rows[0][0] or 0.0) if rows else 0.0
+        """Suma de `field` sobre `model` con `domain`, como {id de compañía: total}, leyendo con sudo."""
+        rows = self.env[model].sudo()._read_group(domain, ["company_id"], [f"{field}:sum"])
+        return {company.id: total or 0.0 for company, total in rows}
 
     @api.model
     def _bbl_previous_range(self, date_from, date_to, today):
@@ -48,6 +47,7 @@ class BblReport(models.AbstractModel):
         calendario anteriores; si no, contra los días inmediatamente previos.
         En ambos casos, si el rango termina en el futuro, se comparan solo los
         días que ya pasaron (el 20 de octubre se compara contra el 1-20 de septiembre).
+        Meses ya terminados van contra los anteriores enteros, aunque tengan otra cantidad de días.
         """
         effective_to = min(date_to, max(today, date_from))
         elapsed = (effective_to - date_from).days
@@ -56,7 +56,9 @@ class BblReport(models.AbstractModel):
             delta = relativedelta(date_to + timedelta(days=1), date_from)
             months = delta.years * 12 + delta.months
             prev_from = date_from - relativedelta(months=months)
-            prev_to = min(prev_from + timedelta(days=elapsed), date_from - timedelta(days=1))
+            prev_to = date_from - timedelta(days=1)
+            if today < date_to:
+                prev_to = min(prev_from + timedelta(days=elapsed), prev_to)
         else:
             prev_to = date_from - timedelta(days=1)
             prev_from = prev_to - timedelta(days=elapsed)
@@ -74,15 +76,15 @@ class BblReport(models.AbstractModel):
 
     @api.model
     def _bbl_sales(self, date_from, date_to, company_ids):
-        """Ventas totales del período: POS más facturas fuera del POS (si la empresa las incluye)."""
+        """Ventas del período por compañía: POS más facturas fuera del POS (si la empresa las incluye)."""
         start, end = self._bbl_bounds(date_from, date_to)
-        total = self._bbl_sum("pos.order", [
+        totals = self._bbl_sum("pos.order", [
             ("state", "in", POS_DONE_STATES), ("date_order", ">=", start), ("date_order", "<", end),
             ("company_id", "in", company_ids),
         ], "amount_total")
         invoice_companies = self.env["res.company"].sudo().browse(company_ids).filtered("bbl_include_invoices").ids
         if invoice_companies:
-            total += self._bbl_sum("account.move", [
+            invoices = self._bbl_sum("account.move", [
                 ("move_type", "in", ("out_invoice", "out_refund")),
                 ("state", "=", "posted"),
                 ("pos_order_ids", "=", False),
@@ -90,18 +92,19 @@ class BblReport(models.AbstractModel):
                 ("invoice_date", "<=", date_to),
                 ("company_id", "in", invoice_companies),
             ], "amount_total_signed")
-        return total
+            for company_id, total in invoices.items():
+                totals[company_id] = totals.get(company_id, 0.0) + total
+        return totals
 
     @api.model
     def _bbl_invoiced(self, date_from, date_to, company_ids):
-        """Total e IVA de los comprobantes de cliente del período; las notas de crédito restan.
+        """Total e IVA por compañía de los comprobantes de cliente del período; las notas de crédito restan.
 
         Con factura electrónica argentina cuentan solo los que tienen CAE. Entran también los que no
         vienen del POS, aunque no sumen a las ventas: el IVA se debe igual.
         """
         if not company_ids:
-            return 0.0, 0.0
-        Move = self.env["account.move"].sudo()
+            return {}, {}
         domain = [
             ("move_type", "in", ("out_invoice", "out_refund")),
             ("state", "=", "posted"),
@@ -109,16 +112,18 @@ class BblReport(models.AbstractModel):
             ("invoice_date", "<=", date_to),
             ("company_id", "in", company_ids),
         ]
-        if "afip_auth_code" in Move._fields:
+        if "afip_auth_code" in self.env["account.move"]._fields:
             domain.append(("afip_auth_code", "not in", (False, "")))
-        total, tax = Move._read_group(domain, aggregates=["amount_total_signed:sum", "amount_tax_signed:sum"])[0]
-        return total or 0.0, tax or 0.0
+        return (
+            self._bbl_sum("account.move", domain, "amount_total_signed"),
+            self._bbl_sum("account.move", domain, "amount_tax_signed"),
+        )
 
     @api.model
     def _bbl_purchases(self, date_from, date_to, company_ids):
-        """Total de órdenes de compra confirmadas en el período, si Compras está instalado y la empresa las resta."""
+        """Órdenes de compra confirmadas en el período por compañía, si Compras está instalado y la empresa las resta."""
         if "purchase.order" not in self.env:
-            return 0.0
+            return {}
         subtract_ids = self.env["res.company"].sudo().browse(company_ids).filtered("bbl_purchases_subtract").ids
         start, end = self._bbl_bounds(date_from, date_to)
         return self._bbl_sum("purchase.order", [
@@ -128,7 +133,7 @@ class BblReport(models.AbstractModel):
 
     @api.model
     def _bbl_expenses(self, date_from, date_to, company_ids):
-        """Gastos del período que cuentan: confirmados y a confirmar."""
+        """Gastos del período por compañía que cuentan: confirmados y a confirmar."""
         return self._bbl_sum("bbl.expense", [
             ("company_id", "in", company_ids),
             ("state", "in", EXPENSE_COUNTED_STATES),
@@ -137,26 +142,47 @@ class BblReport(models.AbstractModel):
         ], "amount")
 
     @api.model
-    def _bbl_profit_for(self, date_from, date_to, company_ids):
-        """Ganancia del período: ventas - compras - gastos - IVA de lo facturado, con su desglose."""
+    def _bbl_profit_by_company(self, date_from, date_to, company_ids):
+        """Desglose y ganancia del período de cada compañía: {id: ventas, compras, gastos, IVA, facturado...}."""
         vat_ids = self._bbl_vat_company_ids(company_ids)
         sales = self._bbl_sales(date_from, date_to, company_ids)
         purchases = self._bbl_purchases(date_from, date_to, company_ids)
         expenses = self._bbl_expenses(date_from, date_to, company_ids)
         invoiced, vat = self._bbl_invoiced(date_from, date_to, vat_ids)
-        # Facturado / sin facturar se mide sobre lo que vendieron las empresas que pagan IVA
-        vat_sales = sales if len(vat_ids) == len(company_ids) else self._bbl_sales(date_from, date_to, vat_ids)
-        return {
-            "sales": sales,
-            "purchases": purchases,
-            "expenses": expenses,
-            "vat": vat,
-            "invoiced": invoiced,
-            "not_invoiced": max(vat_sales - invoiced, 0.0),
-            "invoiced_pct": round(invoiced / vat_sales * 100) if vat_sales else None,
-            "profit": sales - purchases - expenses - vat,
-            "purchases_pct": round(purchases / sales * 100) if sales else None,
-        }
+        result = {}
+        for company_id in company_ids:
+            row = {
+                "sales": sales.get(company_id, 0.0),
+                "purchases": purchases.get(company_id, 0.0),
+                "expenses": expenses.get(company_id, 0.0),
+                "vat": vat.get(company_id, 0.0),
+                "invoiced": invoiced.get(company_id, 0.0),
+                # Lo que vendieron las empresas que pagan IVA: base de facturado / sin facturar
+                "vat_sales": sales.get(company_id, 0.0) if company_id in vat_ids else 0.0,
+            }
+            row["has_data"] = any(row.values())
+            row["profit"] = row["sales"] - row["purchases"] - row["expenses"] - row["vat"]
+            result[company_id] = row
+        return result
+
+    @api.model
+    def _bbl_totals(self, rows):
+        """Suma de los desgloses por compañía, con lo facturado, lo no facturado y los porcentajes."""
+        rows = list(rows)
+        keys = ("sales", "purchases", "expenses", "vat", "invoiced", "vat_sales", "profit")
+        total = {key: sum(row[key] for row in rows) for key in keys}
+        vat_sales = total.pop("vat_sales")
+        total.update({
+            "has_data": any(row["has_data"] for row in rows),
+            "not_invoiced": max(vat_sales - total["invoiced"], 0.0),
+            "invoiced_pct": round(total["invoiced"] / vat_sales * 100) if vat_sales else None,
+        })
+        return total
+
+    @api.model
+    def _bbl_profit_for(self, date_from, date_to, company_ids):
+        """Ganancia del período: ventas - compras - gastos - IVA de lo facturado, con su desglose."""
+        return self._bbl_totals(self._bbl_profit_by_company(date_from, date_to, company_ids).values())
 
     # ------------------------------------------------------------------
     # Mes
@@ -169,30 +195,54 @@ class BblReport(models.AbstractModel):
         return start, start + relativedelta(months=1, days=-1)
 
     @api.model
+    def _bbl_series(self, date_from, company_ids, today):
+        """Desglose de SERIES_MONTHS meses que incluyen al de `date_from`.
+
+        Termina en el mes actual mientras el elegido entre en la ventana: así, al mirar un mes
+        pasado, los siguientes no desaparecen de la pantalla. Si es más viejo, termina en él.
+        """
+        current = today.replace(day=1)
+        oldest = current - relativedelta(months=SERIES_MONTHS - 1)
+        last = current if oldest <= date_from <= current else date_from
+        series = []
+        for offset in range(SERIES_MONTHS - 1, -1, -1):
+            month_from, month_to = self._bbl_month_range(last - relativedelta(months=offset))
+            series.append({
+                **self._bbl_profit_for(month_from, month_to, company_ids),
+                "period": fields.Date.to_string(month_from),
+                "in_progress": month_from == current,
+            })
+        return series
+
+    @api.model
     def _bbl_get_month(self, period, company_ids, today=None):
-        """Rentabilidad del mes de `period` con variación, serie de 6 meses y banderas de la pantalla."""
+        """Rentabilidad del mes de `period`: desglose, mes anterior, serie, compañías y banderas de la pantalla."""
         today = today or fields.Date.context_today(self)
         date_from, date_to = self._bbl_month_range(period)
         if date_from == today.replace(day=1):
             self.env["bbl.recurring"]._bbl_generate(today=today, company_ids=company_ids)
-        result = self._bbl_profit_for(date_from, date_to, company_ids)
+        by_company = self._bbl_profit_by_company(date_from, date_to, company_ids)
         prev_from, prev_to = self._bbl_previous_range(date_from, date_to, today)
-        prev_profit = self._bbl_profit_for(prev_from, prev_to, company_ids)["profit"]
-        series = []
-        for offset in range(SERIES_MONTHS - 1, -1, -1):
-            month_from, month_to = self._bbl_month_range(date_from - relativedelta(months=offset))
-            series.append({
-                "period": fields.Date.to_string(month_from),
-                "label": MONTH_LABELS[month_from.month - 1],
-                "profit": result["profit"] if not offset else self._bbl_profit_for(
-                    month_from, month_to, company_ids)["profit"],
-            })
+        prev_by_company = self._bbl_profit_by_company(prev_from, prev_to, company_ids)
         companies = self.env["res.company"].sudo().browse(company_ids)
+        result = self._bbl_totals(by_company.values())
         result.update({
             "period": fields.Date.to_string(date_from),
-            "prev_profit": prev_profit,
-            "variation_pct": round((result["profit"] - prev_profit) / abs(prev_profit) * 100) if prev_profit else None,
-            "series": series,
+            "in_progress": date_from == today.replace(day=1),
+            "prev": {
+                **self._bbl_totals(prev_by_company.values()),
+                "period": fields.Date.to_string(prev_from),
+                # Mes en curso: se compara contra los mismos días del anterior, no contra el mes entero
+                "partial": prev_to < date_from - timedelta(days=1),
+            },
+            "series": self._bbl_series(date_from, company_ids, today),
+            "companies": [{
+                "id": company.id,
+                "name": company.name,
+                "sales": by_company[company.id]["sales"],
+                "profit": by_company[company.id]["profit"],
+                "prev_profit": prev_by_company[company.id]["profit"],
+            } for company in companies if by_company[company.id]["has_data"]] if len(companies) > 1 else [],
             "has_purchase": "purchase.order" in self.env,
             "show_vat": bool(self._bbl_vat_company_ids(company_ids)),
             "mixed_currency": len(companies.currency_id) > 1,

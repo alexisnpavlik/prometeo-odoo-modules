@@ -15,17 +15,23 @@
     // Cabecera: título con el resumen de lo que se está mirando
     .bbl-title-block { display: flex; flex-direction: column; min-width: 0; }
     .bbl-header-sub { font-size: 12px; color: var(--text-secondary); }
+    .bbl-add-btn { white-space: nowrap; }
 
-    // Tarjetas: todas en una fila en pantallas anchas, 2 × 2 en medianas, una por fila en el teléfono
+    // Tarjetas: todas en una fila en pantallas anchas, de a dos en medianas y en el teléfono
     .bbl-kpis-3 { --bbl-cards: 3; }
     .bbl-kpis-4 { --bbl-cards: 4; }
     .bbl-kpis-5 { --bbl-cards: 5; }
     .kpi-grid.bbl-kpis { grid-template-columns: repeat(var(--bbl-cards), minmax(0, 1fr)); }
-    .bbl-sales-split { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-    .kpi-value.bbl-gain, .bbl-up { color: var(--color-green); }
-    .kpi-value.bbl-loss, .bbl-down { color: var(--color-red); }
-
-    .bbl-chart-box { position: relative; height: 240px; }
+    .kpi-value.bbl-gain { color: var(--bbl-gain-ink); }
+    .kpi-value.bbl-loss { color: var(--bbl-loss-ink); }
+    // Mismo color que en los gráficos, y letra que se lea
+    .bbl-kpi-buy .kpi-icon { color: var(--bbl-buy); }
+    .bbl-kpi-exp .kpi-icon { color: var(--bbl-exp); }
+    .bbl-kpi-vat .kpi-icon { color: var(--bbl-vat); }
+    .bbl-kpis .kpi-title { font-size: 12px; }
+    .bbl-kpis .kpi-footer { font-size: 13px; }
+    .bbl-kpis .kpi-subtext { color: var(--text-secondary); }
+    .section-sub { font-size: 13px; color: var(--text-secondary); }
 
     .bbl-warning { border-color: rgba(245, 158, 11, 0.4); color: var(--color-amber); }
 
@@ -86,9 +92,8 @@
 }
 
 @media (max-width: 768px) {
-    .bbl-dashboard-wrap .kpi-grid.bbl-kpis { grid-template-columns: minmax(0, 1fr); }
-    .bbl-dashboard-wrap .bbl-kpis .kpi-card:first-child:nth-last-child(odd) { grid-column: auto; }
-    .bbl-dashboard-wrap .bbl-chart-box { height: 200px; }
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card { padding: 12px; }
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card:not(:first-child) .kpi-value { font-size: 18px; }
     .bbl-dashboard-wrap .bbl-header-sub { font-size: 11px; }
     .bbl-dashboard-wrap .filter-row.bbl-actions { justify-content: stretch; }
     .bbl-dashboard-wrap .filter-row.bbl-actions .btn { flex: 1; }
