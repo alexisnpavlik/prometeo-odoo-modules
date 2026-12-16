@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_bbl_profit_screen" model="ir.actions.client">
+        <field name="name">Rentabilidad</field>
+        <field name="tag">business_balance.profit_screen</field>
+    </record>
+</odoo>

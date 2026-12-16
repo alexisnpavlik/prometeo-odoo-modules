@@ -2,7 +2,7 @@
 <odoo>
     <menuitem id="menu_bbl_root"
               name="Rentabilidad"
-              action="action_bbl_dashboard"
+              action="action_bbl_profit_screen"
               web_icon="business_balance,static/description/icon.png"
               groups="business_balance.group_bbl_user"
               sequence="100"/>

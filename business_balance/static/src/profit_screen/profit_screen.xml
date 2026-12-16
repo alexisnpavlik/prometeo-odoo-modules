@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="business_balance.ProfitScreen">
+        <div t-attf-class="bbl-profit-wrap bbl-theme-{{ state.theme }}">
+            <div class="bbl-main">
+                <header class="bbl-header">
+                    <h1 class="bbl-title">Rentabilidad</h1>
+                    <div class="bbl-controls">
+                        <div class="bbl-segment" t-if="state.data and state.data.show_vat_selector">
+                            <button t-attf-class="bbl-seg-btn {{ !state.withVat ? 'active' : '' }}" t-on-click="() => this.setVat(false)">Sin IVA</button>
+                            <button t-attf-class="bbl-seg-btn {{ state.withVat ? 'active' : '' }}" t-on-click="() => this.setVat(true)">Con IVA</button>
+                        </div>
+                        <select class="bbl-select" t-if="showCompanySelector" t-on-change="onCompanyChange">
+                            <option value="all" t-att-selected="state.company === 'all'">Todas las empresas</option>
+                            <t t-foreach="state.filters.companies" t-as="c" t-key="c.id">
+                                <option t-att-value="c.id" t-att-selected="state.company == c.id"><t t-esc="c.name"/></option>
+                            </t>
+                        </select>
+                        <div class="bbl-month-nav">
+                            <button class="bbl-icon-btn" t-on-click="() => this.goMonth(-1)" title="Mes anterior"><i class="fa fa-chevron-left"/></button>
+                            <span class="bbl-month-label"><t t-esc="monthLabel"/></span>
+                            <button class="bbl-icon-btn" t-on-click="() => this.goMonth(1)" t-att-disabled="isCurrentMonth" title="Mes siguiente"><i class="fa fa-chevron-right"/></button>
+                        </div>
+                        <button class="bbl-icon-btn" t-on-click="toggleTheme" title="Cambiar tema">
+                            <i t-attf-class="fa {{ state.theme === 'dark' ? 'fa-sun-o' : 'fa-moon-o' }}"/>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="bbl-warning" t-if="state.data and state.data.mixed_currency">
+                    <i class="fa fa-exclamation-triangle"/> Las empresas elegidas usan monedas distintas: los totales no se pueden sumar. Elegí una sola empresa.
+                </div>
+
+                <t t-set="d" t-value="state.data"/>
+                <section t-attf-class="bbl-hero {{ d and d.profit &lt; 0 ? 'bbl-loss' : 'bbl-gain' }}">
+                    <t t-if="d">
+                        <span class="bbl-hero-label"><t t-esc="heroLabel"/></span>
+                        <span class="bbl-hero-value"><t t-esc="money(Math.abs(d.profit))"/></span>
+                        <span t-attf-class="bbl-hero-var {{ variationClass }}" t-if="variationText"><t t-esc="variationText"/></span>
+                    </t>
+                    <span class="bbl-hero-label" t-else="">Cargando…</span>
+                </section>
+
+                <section class="bbl-totals" t-if="d">
+                    <div class="bbl-total">
+                        <span class="bbl-total-label">Ventas</span>
+                        <span class="bbl-total-value"><t t-esc="money(d.sales)"/></span>
+                    </div>
+                    <div class="bbl-total" t-if="d.has_purchase">
+                        <span class="bbl-total-label">Compras</span>
+                        <span class="bbl-total-value"><t t-esc="money(d.purchases)"/></span>
+                        <span class="bbl-total-hint"><t t-esc="d.purchases_pct === null ? '—' : d.purchases_pct + ' % de las ventas'"/></span>
+                    </div>
+                    <div class="bbl-total">
+                        <span class="bbl-total-label">Gastos</span>
+                        <span class="bbl-total-value"><t t-esc="money(d.expenses)"/></span>
+                    </div>
+                </section>
+
+                <section class="bbl-panel">
+                    <h3 class="bbl-panel-title">Ganancia de los últimos 6 meses</h3>
+                    <div class="bbl-chart-box"><canvas t-ref="profitChart"/></div>
+                </section>
+
+                <t t-if="d">
+                    <div class="bbl-pending" t-if="d.pending_count">
+                        <span><i class="fa fa-clock-o"/> <t t-esc="d.pending_count"/> <t t-esc="d.pending_count === 1 ? 'gasto fijo a confirmar' : 'gastos fijos a confirmar'"/></span>
+                    </div>
+
+                    <section class="bbl-panel">
+                        <div class="bbl-section-head">
+                            <h3 class="bbl-panel-title">Gastos del mes</h3>
+                        </div>
+                        <div class="bbl-empty" t-if="!d.expenses.length">
+                            Todavía no cargaste gastos este mes.
+                        </div>
+                        <div class="bbl-rows" t-else="">
+                            <t t-foreach="d.expenses" t-as="e" t-key="e.id">
+                                <div t-attf-class="bbl-row {{ e.state === 'to_confirm' ? 'bbl-row-pending' : '' }}">
+                                    <div class="bbl-row-main">
+                                        <span class="bbl-row-name">
+                                            <i class="fa fa-repeat bbl-rec-icon" t-if="e.recurring" title="Se repite todos los meses"/>
+                                            <t t-esc="e.name"/>
+                                        </span>
+                                        <span class="bbl-row-meta">
+                                            <t t-esc="e.category_name"/> · <t t-esc="formatDate(e.date)"/>
+                                            <t t-if="isAllCompanies and showCompanySelector"> · <t t-esc="e.company_name"/></t>
+                                        </span>
+                                    </div>
+                                    <span class="bbl-row-amount"><t t-esc="money(e.amount)"/></span>
+                                    <span class="bbl-badge bbl-badge-pending" t-if="e.state === 'to_confirm'">a confirmar</span>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="bbl-panel">
+                        <div class="bbl-section-head">
+                            <h3 class="bbl-panel-title">Gastos fijos <span class="bbl-muted">(se repiten cada mes)</span></h3>
+                        </div>
+                        <div class="bbl-empty" t-if="!d.recurrings.length">
+                            Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
+                        </div>
+                        <div class="bbl-cards" t-else="">
+                            <t t-foreach="d.recurrings" t-as="r" t-key="r.id">
+                                <div t-attf-class="bbl-card {{ r.paused ? 'bbl-card-paused' : '' }}">
+                                    <span class="bbl-card-name"><t t-esc="r.name"/></span>
+                                    <span class="bbl-card-amount"><t t-esc="money(r.amount)"/></span>
+                                    <span class="bbl-card-meta">
+                                        Día <t t-esc="r.day"/>
+                                        <t t-if="r.paused"> · pausado</t>
+                                        <t t-if="isAllCompanies and showCompanySelector"> · <t t-esc="r.company_name"/></t>
+                                    </span>
+                                    <span class="bbl-card-meta" t-if="r.next_amount !== r.amount">próximo: <t t-esc="money(r.next_amount)"/></span>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

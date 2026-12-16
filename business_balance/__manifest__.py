@@ -23,16 +23,14 @@
         "data/bbl_category_data.xml",
         "data/ir_cron.xml",
         "views/res_config_settings_views.xml",
-        "views/dashboard_views.xml",
+        "views/profit_screen_views.xml",
         "views/bbl_category_views.xml",
         "views/bbl_expense_views.xml",
         "views/menu_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
-            "business_balance/static/src/css/dashboard.css",
-            "business_balance/static/src/js/dashboard.js",
-            "business_balance/static/src/xml/dashboard.xml",
+            "business_balance/static/src/profit_screen/*",
         ],
     },
     "installable": True,
