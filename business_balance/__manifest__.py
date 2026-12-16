@@ -24,6 +24,7 @@
         "views/res_config_settings_views.xml",
         "views/dashboard_views.xml",
         "views/bbl_category_views.xml",
+        "views/bbl_expense_views.xml",
         "views/menu_views.xml",
     ],
     "assets": {

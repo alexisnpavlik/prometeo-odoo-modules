@@ -19,4 +19,11 @@
         <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
+
+    <record id="bbl_expense_company_rule" model="ir.rule">
+        <field name="name">bbl.expense: multi-compañía</field>
+        <field name="model_id" ref="model_bbl_expense"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
 </odoo>

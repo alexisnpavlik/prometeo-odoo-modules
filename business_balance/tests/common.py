@@ -23,3 +23,14 @@ class BblCommon(AccountTestInvoicingCommon):
             company_id=cls.company.id,
             company_ids=[cls.company.id, cls.company_b.id],
         )
+
+    def _expense(self, amount, date="2026-11-10", company=None, **vals):
+        """Crea un gasto (confirmado salvo que se indique otro estado) en la compañía de test."""
+        return self.env["bbl.expense"].create({
+            "name": vals.pop("name", "Gasto test"),
+            "amount": amount,
+            "date": date,
+            "category_id": vals.pop("category_id", self.cat_rent.id),
+            "company_id": (company or self.company).id,
+            **vals,
+        })
