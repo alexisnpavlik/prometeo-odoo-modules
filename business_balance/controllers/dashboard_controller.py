@@ -3,42 +3,98 @@ from odoo import fields, http
 from odoo.exceptions import AccessError
 from odoo.http import request
 
+STATE_ORDER = {"to_confirm": 0, "confirmed": 1}
+
 
 class BblDashboardController(http.Controller):
 
-    def _check_access(self, env=None):
-        """Valida que el usuario pertenezca al grupo Balance."""
-        env = env or request.env
+    def _check_access(self, env):
+        """Valida que el usuario pertenezca al grupo Rentabilidad."""
         if not env.user.has_group("business_balance.group_bbl_user"):
-            raise AccessError("No tenés permisos para acceder al dashboard de Balance.")
+            raise AccessError("No tenés permisos para ver la Rentabilidad.")
 
     def _bbl_company_ids(self, env, company):
-        """Compañías a consultar: todas las permitidas o una sola validada."""
+        """Compañías a consultar: todas las del usuario o una sola validada.
+
+        Usa las compañías del usuario y no las activas: con web_single_company_select
+        hay una sola activa y "Todas" no tendría sentido.
+        """
+        allowed = env.user.company_ids.ids
         if not company or company == "all":
-            return env.companies.ids
+            return allowed
         company_id = int(company)
-        if company_id not in env.companies.ids:
+        if company_id not in allowed:
             raise AccessError("No tenés acceso a esa compañía.")
         return [company_id]
 
-    def _bbl_dashboard(self, env, start_date, end_date, company):
-        """Datos del dashboard para el rango (YYYY-MM-DD) y la compañía pedida."""
+    def _bbl_filters(self, env):
+        """Compañías del usuario, compañía por defecto y categorías activas."""
+        self._check_access(env)
+        companies = env.user.company_ids.sudo()
+        categories = env["bbl.category"].sudo().search([
+            "|", ("company_id", "=", False), ("company_id", "in", companies.ids),
+        ])
+        return {
+            "companies": [
+                {"id": c.id, "name": c.name, "vat_registered": c._bbl_is_vat_registered()} for c in companies
+            ],
+            "default_company": env.company.id,
+            "categories": [{"id": c.id, "name": c.name} for c in categories],
+        }
+
+    def _bbl_month(self, env, period, company, with_vat):
+        """Rentabilidad del mes más los gastos y gastos fijos a mostrar en la pantalla."""
+        self._check_access(env)
         company_ids = self._bbl_company_ids(env, company)
-        data = env["bbl.report"].get_dashboard(
-            fields.Date.to_date(start_date), fields.Date.to_date(end_date), company_ids
-        )
-        currency = env["res.company"].browse(company_ids[:1]).currency_id or env.company.currency_id
-        data["currency_symbol"] = currency.symbol
+        date_from = fields.Date.to_date(period).replace(day=1)
+        data = env["bbl.report"].get_month(date_from, company_ids, bool(with_vat))
+        _from, date_to = env["bbl.report"]._bbl_month_range(date_from)
+        expenses = env["bbl.expense"].sudo().search([
+            ("company_id", "in", company_ids),
+            ("state", "!=", "cancel"),
+            ("date", ">=", date_from),
+            ("date", "<=", date_to),
+        ])
+        expenses = expenses.sorted(lambda e: (STATE_ORDER[e.state], -e.date.toordinal(), -e.id))
+        recurrings = env["bbl.recurring"].sudo().search([("company_id", "in", company_ids)])
+        currency = env["res.company"].sudo().browse(company_ids[:1]).currency_id or env.company.currency_id
+        data.update({
+            "expenses": [{
+                "id": e.id,
+                "name": e.name,
+                "amount": e.amount,
+                "date": fields.Date.to_string(e.date),
+                "state": e.state,
+                "category_id": e.category_id.id,
+                "category_name": e.category_id.name,
+                "recurring": bool(e.recurring_id),
+                "company_id": e.company_id.id,
+                "company_name": e.company_id.name,
+            } for e in expenses],
+            "pending_count": sum(1 for e in expenses if e.state == "to_confirm"),
+            "recurrings": [{
+                "id": r.id,
+                "name": r.name,
+                "amount": r.amount,
+                "next_amount": r._bbl_next_amount(),
+                "day": r.day,
+                "paused": r.paused,
+                "category_id": r.category_id.id,
+                "category_name": r.category_id.name,
+                "company_id": r.company_id.id,
+                "company_name": r.company_id.name,
+            } for r in recurrings],
+            "currency_symbol": currency.symbol,
+        })
         return data
 
     @http.route("/business_balance/filters", type="json", auth="user")
     def filters(self, **kwargs):
-        """Compañías disponibles para el selector del dashboard."""
-        self._check_access()
-        return {"companies": [{"id": c.id, "name": c.display_name} for c in request.env.companies]}
+        """Datos fijos de la pantalla: compañías y categorías."""
+        return self._bbl_filters(request.env)
 
-    @http.route("/business_balance/dashboard", type="json", auth="user")
-    def dashboard(self, start_date=None, end_date=None, company="all", **kwargs):
-        """KPIs, desgloses y saldos del período."""
-        self._check_access()
-        return self._bbl_dashboard(request.env, start_date, end_date, company)
+    @http.route("/business_balance/month", type="json", auth="user")
+    def month(self, period=None, company="all", with_vat=False, **kwargs):
+        """Rentabilidad, gastos y gastos fijos del mes pedido (YYYY-MM-01)."""
+        period = period or fields.Date.to_string(fields.Date.context_today(request.env.user))
+        return self._bbl_month(request.env, period, company, with_vat)
