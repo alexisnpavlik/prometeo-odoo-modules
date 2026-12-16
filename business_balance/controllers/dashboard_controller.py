@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import json
+
 from odoo import fields, http
 from odoo.exceptions import AccessError
 from odoo.http import request
@@ -14,18 +16,31 @@ class BblDashboardController(http.Controller):
             raise AccessError("No tenés permisos para ver la Rentabilidad.")
 
     def _bbl_company_ids(self, env, company):
-        """Compañías a consultar: todas las del usuario o una sola validada.
+        """Compañías a consultar: las elegidas (validadas) o, si no hay ninguna, todas las del usuario.
 
-        Usa las compañías del usuario y no las activas: con web_single_company_select
-        hay una sola activa y "Todas" no tendría sentido.
+        Acepta lista de ids, la misma lista en JSON, un id suelto o "all". Usa las compañías del
+        usuario y no las activas: con web_single_company_select hay una sola activa.
         """
         allowed = env.user.company_ids.ids
-        if not company or company == "all":
+        if isinstance(company, str):
+            company = company.strip()
+            if company.startswith("["):
+                try:
+                    company = json.loads(company)
+                except ValueError:
+                    raise AccessError("Empresa inválida.")
+        if company in (None, "", "all", False):
             return allowed
-        company_id = int(company)
-        if company_id not in allowed:
+        ids = company if isinstance(company, list) else [company]
+        try:
+            ids = [int(c) for c in ids]
+        except (TypeError, ValueError):
+            raise AccessError("Empresa inválida.")
+        if not ids:
+            return allowed
+        if any(c not in allowed for c in ids):
             raise AccessError("No tenés acceso a esa compañía.")
-        return [company_id]
+        return ids
 
     def _bbl_filters(self, env):
         """Compañías del usuario, compañía por defecto y categorías activas."""

@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import json
+
 from odoo.exceptions import AccessError
 from odoo.tests import new_test_user, tagged
 
@@ -25,6 +27,30 @@ class TestBblController(BblCommon):
         )
         with self.assertRaises(AccessError):
             self.ctrl._bbl_company_ids(self.env(user=only_a), str(self.company_b.id))
+
+    def test_company_list(self):
+        env = self.env(user=self.bbl_user)
+        self.assertEqual(self.ctrl._bbl_company_ids(env, [self.company_b.id]), [self.company_b.id])
+        self.assertEqual(self.ctrl._bbl_company_ids(env, json.dumps([self.company_b.id])), [self.company_b.id])
+
+    def test_empty_list_is_all(self):
+        env = self.env(user=self.bbl_user)
+        self.assertEqual(set(self.ctrl._bbl_company_ids(env, [])), {self.company.id, self.company_b.id})
+        self.assertEqual(set(self.ctrl._bbl_company_ids(env, "[]")), {self.company.id, self.company_b.id})
+
+    def test_company_list_with_foreign_rejected(self):
+        only_a = new_test_user(
+            self.env, login="only_a4", groups="base.group_user,business_balance.group_bbl_user",
+            company_id=self.company.id, company_ids=[self.company.id],
+        )
+        with self.assertRaises(AccessError):
+            self.ctrl._bbl_company_ids(self.env(user=only_a), [self.company.id, self.company_b.id])
+
+    def test_malformed_company_rejected(self):
+        env = self.env(user=self.bbl_user)
+        for bad in ("abc", "[1, ", {"id": 1}, ["x"]):
+            with self.assertRaises(AccessError):
+                self.ctrl._bbl_company_ids(env, bad)
 
     def test_all_for_single_company_user(self):
         only_a = new_test_user(
