@@ -109,7 +109,7 @@ class BblDashboardController(http.Controller):
         return self._bbl_filters(request.env)
 
     @http.route("/business_balance/month", type="json", auth="user")
-    def month(self, period=None, company="all", with_vat=False, **kwargs):
+    def month(self, period=None, company="all", with_vat=True, **kwargs):
         """Rentabilidad, gastos y gastos fijos del mes pedido (YYYY-MM-01)."""
         period = period or fields.Date.to_string(fields.Date.context_today(request.env.user))
         return self._bbl_month(request.env, period, company, with_vat)

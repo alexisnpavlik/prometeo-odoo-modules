@@ -49,7 +49,8 @@ export class ProfitScreen extends Component {
             // Filtros aplicados: los que usa la consulta
             period: currentPeriod(),
             companies: [],
-            withVat: localStorage.getItem("bbl_with_vat") === "1",
+            // Con IVA por defecto: solo queda sin IVA si el usuario lo eligió
+            withVat: localStorage.getItem("bbl_with_vat") !== "0",
             // Pantalla
             theme: localStorage.getItem("bbl_theme") || "dark",
             showFilters: false,
@@ -177,7 +178,7 @@ export class ProfitScreen extends Component {
     }
 
     async clearFilters() {
-        Object.assign(this.draft, { period: currentPeriod(), companies: [], withVat: false });
+        Object.assign(this.draft, { period: currentPeriod(), companies: [], withVat: true });
         this.state.companySearch = "";
         await this.applyFilters();
     }
