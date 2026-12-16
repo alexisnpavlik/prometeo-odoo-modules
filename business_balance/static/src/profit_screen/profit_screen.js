@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { Component, onWillStart, onMounted, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { Component, onWillStart, onMounted, onWillUnmount, useExternalListener, useRef, useState } from "@odoo/owl";
 import { rpc } from "@web/core/network/rpc";
 import { loadBundle } from "@web/core/assets";
 import { user } from "@web/core/user";
@@ -46,17 +46,30 @@ export class ProfitScreen extends Component {
         this.notification = useService("notification");
         this.action = useService("action");
         this.state = useState({
+            // Filtros aplicados: los que usa la consulta
             period: currentPeriod(),
-            company: "all",
+            companies: [],
             withVat: localStorage.getItem("bbl_with_vat") === "1",
+            // Pantalla
             theme: localStorage.getItem("bbl_theme") || "dark",
+            showFilters: false,
+            companyPanelOpen: false,
+            companySearch: "",
+            syncTime: "Cargando...",
             filters: { companies: [], categories: [], default_company: false },
             data: null,
             loading: true,
             editing: null,
         });
+        // Lo que se edita en la barra lateral: pasa a state recién con "Aplicar", como en los demás dashboards
+        this.draft = useState(this.pickFilters(this.state));
         this.chartRef = useRef("profitChart");
         this.chart = null;
+
+        // Cierra el panel de empresas al hacer clic fuera del filtro
+        useExternalListener(window, "click", () => {
+            this.state.companyPanelOpen = false;
+        });
 
         onWillStart(async () => {
             try {
@@ -65,10 +78,6 @@ export class ProfitScreen extends Component {
                 console.warn("Chart.js no disponible", e);
             }
             this.state.filters = await rpc("/business_balance/filters", {});
-            // Con una sola empresa no hay vista "Todas": se arranca en la empresa del usuario.
-            if (this.state.filters.default_company) {
-                this.state.company = String(this.state.filters.default_company);
-            }
             await this.load();
         });
         onMounted(() => this.renderChart());
@@ -79,12 +88,17 @@ export class ProfitScreen extends Component {
 
     async load() {
         this.state.loading = true;
+        this.state.syncTime = "Sincronizando...";
         try {
             this.state.data = await rpc("/business_balance/month", {
                 period: this.state.period,
-                company: this.state.company,
+                company: JSON.stringify(this.state.companies),
                 with_vat: this.state.withVat,
             });
+            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+        } catch (e) {
+            this.state.syncTime = "Error de sincronización";
+            throw e;
         } finally {
             this.state.loading = false;
         }
@@ -95,14 +109,94 @@ export class ProfitScreen extends Component {
         this.renderChart();
     }
 
-    // --- Navegación y filtros ---
+    // --- Barra lateral (borrador) ---
+
+    pickFilters(source) {
+        return { period: source.period, companies: [...source.companies], withVat: source.withVat };
+    }
+
+    toggleFilters() {
+        this.state.showFilters = !this.state.showFilters;
+    }
+
+    get thisPeriod() {
+        return currentPeriod();
+    }
+
+    get lastPeriod() {
+        return shiftPeriod(currentPeriod(), -1);
+    }
+
+    setDraftPeriod(period) {
+        this.draft.period = period;
+    }
+
+    shiftDraftPeriod(delta) {
+        const next = shiftPeriod(this.draft.period, delta);
+        if (next <= currentPeriod()) {
+            this.draft.period = next;
+        }
+    }
+
+    setDraftVat(withVat) {
+        this.draft.withVat = withVat;
+    }
+
+    toggleCompanyPanel() {
+        this.state.companyPanelOpen = !this.state.companyPanelOpen;
+    }
+
+    onCompanySearch(ev) {
+        this.state.companySearch = ev.target.value;
+    }
+
+    get visibleCompanies() {
+        const term = this.state.companySearch.toLowerCase().trim();
+        const companies = this.state.filters.companies;
+        return term ? companies.filter((c) => c.name.toLowerCase().includes(term)) : companies;
+    }
+
+    toggleCompany(id) {
+        const selection = this.draft.companies;
+        const idx = selection.indexOf(id);
+        if (idx === -1) {
+            selection.push(id);
+        } else {
+            selection.splice(idx, 1);
+        }
+    }
+
+    selectAllCompanies() {
+        this.draft.companies = [];
+    }
+
+    async applyFilters() {
+        Object.assign(this.state, this.pickFilters(this.draft), { showFilters: false, companyPanelOpen: false });
+        localStorage.setItem("bbl_with_vat", this.state.withVat ? "1" : "0");
+        await this.refresh();
+    }
+
+    async clearFilters() {
+        Object.assign(this.draft, { period: currentPeriod(), companies: [], withVat: false });
+        this.state.companySearch = "";
+        await this.applyFilters();
+    }
+
+    /** Desde el gráfico: va directo a ese mes, sin pasar por "Aplicar". */
+    goToPeriod(period) {
+        this.state.period = period;
+        this.draft.period = period;
+        this.refresh();
+    }
+
+    // --- Estado derivado ---
 
     get isCurrentMonth() {
         return this.state.period === currentPeriod();
     }
 
-    get monthLabel() {
-        const [y, m] = this.state.period.split("-").map(Number);
+    periodLabel(period) {
+        const [y, m] = period.split("-").map(Number);
         const name = MONTHS[m - 1];
         return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
     }
@@ -112,40 +206,40 @@ export class ProfitScreen extends Component {
         return MONTHS[m - 1];
     }
 
-    get isAllCompanies() {
-        return this.state.company === "all";
-    }
-
     get showCompanySelector() {
         return this.state.filters.companies.length > 1;
     }
 
-    goMonth(delta) {
-        const next = shiftPeriod(this.state.period, delta);
-        if (delta > 0 && next > currentPeriod()) {
-            return;
+    /** Hay más de una empresa a la vista: hace falta elegir la empresa al crear y ver la columna Empresa. */
+    get isAllCompanies() {
+        return this.state.companies.length !== 1;
+    }
+
+    get showCompanyColumn() {
+        return this.showCompanySelector && this.isAllCompanies;
+    }
+
+    /** Empresas que ofrece el diálogo de alta: las elegidas en el filtro, o todas. */
+    get dialogCompanies() {
+        const chosen = this.state.companies;
+        const all = this.state.filters.companies;
+        return chosen.length ? all.filter((c) => chosen.includes(c.id)) : all;
+    }
+
+    get hasVatCompany() {
+        return this.state.filters.companies.some((c) => c.vat_registered);
+    }
+
+    companyLabel(ids) {
+        const all = this.state.filters.companies;
+        if (!ids.length) {
+            return all.length === 1 ? all[0].name : "Todas las empresas";
         }
-        this.state.period = next;
-        this.refresh();
-    }
-
-    goToPeriod(period) {
-        this.state.period = period;
-        this.refresh();
-    }
-
-    onCompanyChange(ev) {
-        this.state.company = ev.target.value;
-        this.refresh();
-    }
-
-    setVat(withVat) {
-        if (this.state.withVat === withVat) {
-            return;
+        if (ids.length === 1) {
+            const company = all.find((c) => c.id === ids[0]);
+            return company ? company.name : "1 empresa";
         }
-        this.state.withVat = withVat;
-        localStorage.setItem("bbl_with_vat", withVat ? "1" : "0");
-        this.refresh();
+        return `${ids.length} empresas seleccionadas`;
     }
 
     toggleTheme() {
@@ -162,16 +256,6 @@ export class ProfitScreen extends Component {
         return `${value < 0 ? "−" : ""}${symbol} ${number}`;
     }
 
-    get heroLabel() {
-        const won = this.state.data.profit >= 0;
-        const verb = won ? "ganaste" : "perdiste";
-        if (this.isCurrentMonth) {
-            return `Este mes ${verb}`;
-        }
-        const [, m] = this.state.period.split("-").map(Number);
-        return `En ${MONTHS[m - 1]} ${verb}`;
-    }
-
     get variationText() {
         const v = this.state.data.variation_pct;
         if (v === null || v === undefined) {
@@ -183,7 +267,7 @@ export class ProfitScreen extends Component {
 
     get variationClass() {
         const v = this.state.data.variation_pct;
-        return !v ? "bbl-neutral" : v > 0 ? "bbl-up" : "bbl-down";
+        return !v ? "" : v > 0 ? "bbl-up" : "bbl-down";
     }
 
     formatDate(iso) {
@@ -203,7 +287,8 @@ export class ProfitScreen extends Component {
 
     /** Empresa para un registro nuevo: la elegida en la pantalla, o la del diálogo si se mira "Todas". */
     targetCompany(values) {
-        return pickCompany(values.company_id, this.state.company, this.state.filters.default_company);
+        const only = this.state.companies.length === 1 ? this.state.companies[0] : "all";
+        return pickCompany(values.company_id, only, this.state.filters.default_company);
     }
 
     /** Fecha por defecto de un gasto nuevo: hoy si se mira el mes actual, si no el último día del mes mirado. */
@@ -246,8 +331,8 @@ export class ProfitScreen extends Component {
             isNew: !expense,
             values: expense || { date: this.defaultDate() },
             categories: this.state.filters.categories,
-            companies: this.state.filters.companies,
-            showCompany: !expense && this.isAllCompanies && this.showCompanySelector,
+            companies: this.dialogCompanies,
+            showCompany: !expense && this.showCompanyColumn,
             onSave: (values) => this.run(async () => {
                 const vals = {
                     name: values.name,
@@ -272,8 +357,8 @@ export class ProfitScreen extends Component {
             isNew: !recurring,
             values: recurring || { day: 1 },
             categories: this.state.filters.categories,
-            companies: this.state.filters.companies,
-            showCompany: !recurring && this.isAllCompanies && this.showCompanySelector,
+            companies: this.dialogCompanies,
+            showCompany: !recurring && this.showCompanyColumn,
             onSave: (values) => this.run(async () => {
                 const vals = {
                     name: values.name,
@@ -344,7 +429,7 @@ export class ProfitScreen extends Component {
         this.state.editing = { id: expense.id, field, value: field === "amount" ? formatAmountInput(expense[field]) : String(expense[field]), original: expense[field] };
         // autofocus no aplica a nodos insertados después de cargar la página.
         setTimeout(() => {
-            const input = document.querySelector(".bbl-profit-wrap .bbl-inline-input");
+            const input = document.querySelector(".bbl-dashboard-wrap .bbl-inline-input");
             if (input) {
                 input.focus();
                 input.select();

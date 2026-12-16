@@ -1,244 +1,92 @@
-.bbl-profit-wrap {
-    --bbl-bg: #0b1020;
-    --bbl-panel: rgba(255, 255, 255, 0.04);
-    --bbl-panel-solid: #121a2e;
-    --bbl-border: rgba(148, 163, 184, 0.18);
-    --bbl-text: #e2e8f0;
-    --bbl-muted: #94a3b8;
-    --bbl-accent: #38bdf8;
-    --bbl-up: #22c55e;
-    --bbl-down: #ef4444;
-    --bbl-warn-bg: rgba(245, 158, 11, 0.14);
-    --bbl-warn: #fbbf24;
-    height: 100%;
-    overflow: hidden;
-    background: var(--bbl-bg);
-    color: var(--bbl-text);
-}
-.bbl-profit-wrap.bbl-theme-light {
-    --bbl-bg: #f1f5f9;
-    --bbl-panel: #ffffff;
-    --bbl-panel-solid: #ffffff;
-    --bbl-border: rgba(15, 23, 42, 0.1);
-    --bbl-text: #0f172a;
-    --bbl-muted: #475569;
-    --bbl-accent: #0284c7;
-    --bbl-up: #16a34a;
-    --bbl-down: #dc2626;
-    --bbl-warn-bg: #fef3c7;
-    --bbl-warn: #92400e;
-}
-.bbl-profit-wrap .bbl-main {
-    height: 100%;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 20px 24px 48px;
-    box-sizing: border-box;
-    max-width: 1100px;
-    margin: 0 auto;
-}
-.bbl-profit-wrap .bbl-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-}
-.bbl-profit-wrap .bbl-title { font-size: 22px; font-weight: 700; margin: 0; color: var(--bbl-text); }
-.bbl-profit-wrap .bbl-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.bbl-profit-wrap .bbl-select,
-.bbl-profit-wrap .bbl-input {
-    background: var(--bbl-panel-solid);
-    border: 1px solid var(--bbl-border);
-    color: var(--bbl-text);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 14px;
-    width: auto;
-    max-width: 240px;
-}
-.bbl-profit-wrap .bbl-segment { display: inline-flex; border: 1px solid var(--bbl-border); border-radius: 8px; overflow: hidden; }
-.bbl-profit-wrap .bbl-seg-btn {
-    background: transparent;
-    border: 0;
-    color: var(--bbl-muted);
-    padding: 6px 12px;
-    font-size: 13px;
-    cursor: pointer;
-}
-.bbl-profit-wrap .bbl-seg-btn.active { background: var(--bbl-accent); color: #fff; }
-.bbl-profit-wrap .bbl-month-nav { display: inline-flex; align-items: center; gap: 4px; }
-.bbl-profit-wrap .bbl-month-label { min-width: 130px; text-align: center; font-weight: 600; }
-.bbl-profit-wrap .bbl-icon-btn {
-    background: var(--bbl-panel);
-    border: 1px solid var(--bbl-border);
-    color: var(--bbl-text);
-    border-radius: 8px;
-    width: 34px;
-    height: 34px;
-    cursor: pointer;
-}
-.bbl-profit-wrap .bbl-icon-btn:disabled { opacity: 0.35; cursor: default; }
-.bbl-profit-wrap .bbl-btn {
-    background: var(--bbl-accent);
-    color: #fff;
-    border: 0;
-    border-radius: 8px;
-    padding: 7px 14px;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-}
-.bbl-profit-wrap .bbl-btn-ghost {
-    background: transparent;
-    color: var(--bbl-accent);
-    border: 1px solid var(--bbl-accent);
-}
-.bbl-profit-wrap .bbl-warning {
-    background: var(--bbl-warn-bg);
-    color: var(--bbl-warn);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 14px;
+// Agregados de Rentabilidad sobre el CSS común de los dashboards (dashboard.css, copia de inventario).
+
+.bbl-dashboard-wrap {
+    // Mes: "Este mes" / "Mes anterior" y la navegación ‹ mes ›
+    .bbl-month-nav {
+        grid-column: span 2;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        .btn-preset { width: 36px; padding: 6px 0; font-size: 15px; line-height: 1; }
+        .btn-preset:disabled { opacity: 0.35; cursor: default; }
+    }
+    .bbl-month-label { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .preset-dates.bbl-two button:last-child { grid-column: auto; }
+
+    // Cabecera: título con el resumen de lo que se está mirando
+    .bbl-title-block { display: flex; flex-direction: column; min-width: 0; }
+    .bbl-header-sub { font-size: 12px; color: var(--text-secondary); }
+
+    // Tarjetas: todas en una fila en pantallas anchas, 2 × 2 en medianas, una por fila en el teléfono
+    .kpi-grid.bbl-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi-grid.bbl-kpis.bbl-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi-value.bbl-gain, .bbl-up { color: var(--color-green); }
+    .kpi-value.bbl-loss, .bbl-down { color: var(--color-red); }
+
+    .bbl-chart-box { position: relative; height: 240px; }
+
+    .bbl-warning { border-color: rgba(245, 158, 11, 0.4); color: var(--color-amber); }
+
+    // Tablas
+    .filter-row.bbl-actions { justify-content: flex-end; margin-bottom: 12px; }
+    .data-table .bbl-col-menu { width: 48px; text-align: right; }
+    .bbl-row-menu { width: 30px; height: 30px; }
+    .bbl-row-menu svg { width: 14px; height: 14px; }
+    .bbl-row-pending td { background: rgba(245, 158, 11, 0.06); }
+    .bbl-row-paused td { opacity: 0.55; }
+    .bbl-empty-btn { margin-left: 8px; padding: 5px 12px; font-size: 12px; }
+
+    .stock-badge.bbl-ok {
+        background: rgba(16, 185, 129, 0.15);
+        color: var(--color-green);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .stock-badge.bbl-muted-badge {
+        background: rgba(148, 163, 184, 0.12);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+    }
+    .bbl-badge-btn { cursor: pointer; }
+    .bbl-badge-btn:hover { filter: brightness(1.2); }
+
+    .bbl-rec-tag {
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--color-blue);
+        background: var(--color-blue-glow);
+    }
+
+    // Edición en la fila
+    .bbl-editable { cursor: pointer; border-bottom: 1px dashed transparent; }
+    .bbl-editable:hover { border-bottom-color: var(--text-muted); }
+    .bbl-inline-input {
+        width: 100%;
+        min-width: 140px;
+        padding: 4px 8px;
+        font-size: 13px;
+        color: var(--text-primary);
+        background: var(--bg-base);
+        border: 1px solid var(--color-blue);
+        border-radius: 6px;
+        outline: none;
+    }
+    .bbl-inline-input.bbl-inline-amount { max-width: 150px; text-align: right; }
 }
 
-/* Cifra principal */
-.bbl-profit-wrap .bbl-hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 22px 16px;
-    border-radius: 14px;
-    background: var(--bbl-panel);
-    border: 1px solid var(--bbl-border);
-    margin-bottom: 14px;
-    text-align: center;
+@media (max-width: 1399px) {
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis,
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis.bbl-kpis-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.bbl-profit-wrap .bbl-hero-label { color: var(--bbl-muted); font-size: 15px; }
-.bbl-profit-wrap .bbl-hero-value { font-size: 40px; font-weight: 800; line-height: 1.1; }
-.bbl-profit-wrap .bbl-gain .bbl-hero-value { color: var(--bbl-up); }
-.bbl-profit-wrap .bbl-loss .bbl-hero-value { color: var(--bbl-down); }
-.bbl-profit-wrap .bbl-hero-var { font-size: 13px; }
-.bbl-profit-wrap .bbl-up { color: var(--bbl-up); }
-.bbl-profit-wrap .bbl-down { color: var(--bbl-down); }
-.bbl-profit-wrap .bbl-neutral { color: var(--bbl-muted); }
-
-/* Totales */
-.bbl-profit-wrap .bbl-totals {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-}
-.bbl-profit-wrap .bbl-total {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: var(--bbl-panel);
-    border: 1px solid var(--bbl-border);
-}
-.bbl-profit-wrap .bbl-total-label { color: var(--bbl-muted); font-size: 13px; }
-.bbl-profit-wrap .bbl-total-value { font-size: 20px; font-weight: 700; }
-.bbl-profit-wrap .bbl-total-hint { color: var(--bbl-muted); font-size: 12px; }
-
-/* Paneles */
-.bbl-profit-wrap .bbl-panel {
-    padding: 14px 16px;
-    border-radius: 12px;
-    background: var(--bbl-panel);
-    border: 1px solid var(--bbl-border);
-    margin-bottom: 14px;
-}
-.bbl-profit-wrap .bbl-panel-title { font-size: 15px; font-weight: 700; margin: 0; color: var(--bbl-text); }
-.bbl-profit-wrap .bbl-muted { color: var(--bbl-muted); font-weight: 400; font-size: 13px; }
-.bbl-profit-wrap .bbl-section-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-    flex-wrap: wrap;
-}
-.bbl-profit-wrap .bbl-section-actions { display: flex; gap: 8px; }
-.bbl-profit-wrap .bbl-chart-box { position: relative; height: 200px; margin-top: 8px; }
-.bbl-profit-wrap .bbl-empty { color: var(--bbl-muted); padding: 18px 4px; text-align: center; }
-.bbl-profit-wrap .bbl-pending {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    background: var(--bbl-warn-bg);
-    color: var(--bbl-warn);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 14px;
-    font-weight: 600;
-}
-
-/* Filas de gastos */
-.bbl-profit-wrap .bbl-rows { display: flex; flex-direction: column; }
-.bbl-profit-wrap .bbl-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 4px;
-    border-top: 1px solid var(--bbl-border);
-}
-.bbl-profit-wrap .bbl-row:first-child { border-top: 0; }
-.bbl-profit-wrap .bbl-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.bbl-profit-wrap .bbl-row-name { font-weight: 600; overflow-wrap: anywhere; }
-.bbl-profit-wrap .bbl-row-meta { color: var(--bbl-muted); font-size: 12px; }
-.bbl-profit-wrap .bbl-rec-icon { color: var(--bbl-accent); margin-right: 4px; font-size: 12px; }
-.bbl-profit-wrap .bbl-row-amount { font-weight: 700; white-space: nowrap; }
-.bbl-profit-wrap .bbl-badge {
-    border-radius: 6px;
-    padding: 2px 8px;
-    font-size: 12px;
-    white-space: nowrap;
-}
-.bbl-profit-wrap .bbl-badge-pending { background: var(--bbl-warn-bg); color: var(--bbl-warn); }
-
-/* Tarjetas de gastos fijos */
-.bbl-profit-wrap .bbl-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 10px;
-}
-.bbl-profit-wrap .bbl-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--bbl-border);
-}
-.bbl-profit-wrap .bbl-card-paused { opacity: 0.55; }
-.bbl-profit-wrap .bbl-card-name { font-weight: 600; padding-right: 28px; overflow-wrap: anywhere; }
-.bbl-profit-wrap .bbl-card-amount { font-weight: 700; font-size: 17px; }
-.bbl-profit-wrap .bbl-card-meta { color: var(--bbl-muted); font-size: 12px; }
-
-.bbl-profit-wrap .bbl-editable { cursor: pointer; border-radius: 4px; }
-.bbl-profit-wrap .bbl-editable:hover { background: var(--bbl-panel); outline: 1px dashed var(--bbl-border); }
-.bbl-profit-wrap .bbl-inline-input { width: 100%; max-width: none; }
-.bbl-profit-wrap .bbl-inline-amount { width: 140px; flex: 0 0 140px; text-align: right; }
-.bbl-profit-wrap .bbl-badge-pending { border: 0; cursor: pointer; }
-.bbl-profit-wrap .bbl-more { width: 30px; height: 30px; background: transparent; border-color: transparent; color: var(--bbl-muted); }
-.bbl-profit-wrap .bbl-card-menu { position: absolute; top: 6px; right: 6px; }
-.bbl-profit-wrap .bbl-empty-btn { display: block; margin: 10px auto 0; }
 
 @media (max-width: 768px) {
-    .bbl-profit-wrap .bbl-main { padding: 14px 12px 40px; }
-    .bbl-profit-wrap .bbl-header { flex-direction: column; align-items: stretch; }
-    .bbl-profit-wrap .bbl-controls { justify-content: space-between; }
-    .bbl-profit-wrap .bbl-hero-value { font-size: 32px; }
-    .bbl-profit-wrap .bbl-totals { grid-template-columns: 1fr; }
-    .bbl-profit-wrap .bbl-row { flex-wrap: wrap; }
-    .bbl-profit-wrap .bbl-row-main { flex-basis: 100%; }
-    .bbl-profit-wrap select,
-    .bbl-profit-wrap input { font-size: 16px; }
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis,
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis.bbl-kpis-3 { grid-template-columns: minmax(0, 1fr); }
+    .bbl-dashboard-wrap .bbl-chart-box { height: 200px; }
+    .bbl-dashboard-wrap .bbl-header-sub { font-size: 11px; }
+    .bbl-dashboard-wrap .filter-row.bbl-actions { justify-content: stretch; }
+    .bbl-dashboard-wrap .filter-row.bbl-actions .btn { flex: 1; }
 }
