@@ -41,6 +41,30 @@
     .data-table .bbl-col-menu { width: 48px; text-align: right; }
     .bbl-row-menu { width: 30px; height: 30px; }
     .bbl-row-menu svg { width: 14px; height: 14px; }
+    // Quién lo cargó: se lee como texto y se toca como botón
+    .bbl-author {
+        display: flex;
+        flex-direction: column;
+        padding: 4px 6px;
+        margin: -4px -6px;
+        font: inherit;
+        font-size: 12px;
+        text-align: left;
+        color: var(--text-secondary);
+        background: none;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .bbl-author:hover { color: var(--text-primary); background: var(--bbl-track); }
+    .bbl-author:focus-visible { outline: 2px solid var(--color-blue); }
+    /* El nombre se recorta antes que la fecha: la columna no puede sacar el menú de la vista. */
+    .bbl-author-line { display: flex; gap: 4px; max-width: 170px; white-space: nowrap; }
+    .bbl-author-name { overflow: hidden; text-overflow: ellipsis; }
+    .bbl-author-edit { color: var(--text-primary); }
+    .table-responsive th,
+    .table-responsive td { padding-left: 8px; padding-right: 8px; }
+
     .bbl-row-pending td { background: rgba(245, 158, 11, 0.06); }
     .bbl-row-paused td { opacity: 0.55; }
     .bbl-empty-btn { margin-left: 8px; padding: 5px 12px; font-size: 12px; }

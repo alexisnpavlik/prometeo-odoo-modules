@@ -3,7 +3,7 @@ import logging
 
 import psycopg2
 
-from odoo import _, api, fields, models
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
@@ -14,7 +14,7 @@ MAX_DAY = 28
 class BblRecurring(models.Model):
     _name = "bbl.recurring"
     _description = "Gasto fijo"
-    _inherit = ["mail.thread"]
+    _inherit = ["bbl.audit.mixin"]
     _order = "day, name"
 
     name = fields.Char(string="Descripción", required=True, tracking=True)
@@ -63,16 +63,17 @@ class BblRecurring(models.Model):
         """Crea los gastos del mes de `today` que falten para los fijos activos y no pausados.
 
         Idempotente: un fijo nunca tiene dos gastos en el mismo mes (búsqueda previa más
-        restricción SQL, por si el cron y la pantalla corren a la vez).
+        restricción SQL, por si el cron y la pantalla corren a la vez). Los crea el usuario del
+        sistema, también cuando los dispara alguien al abrir la pantalla: nadie los cargó a mano.
         """
         today = today or fields.Date.context_today(self)
         period = today.replace(day=1)
         domain = [("paused", "=", False), ("day", "<=", today.day)]
         if company_ids is not None:
             domain.append(("company_id", "in", company_ids))
-        Expense = self.env["bbl.expense"].sudo()
+        Expense = self.env["bbl.expense"].with_user(SUPERUSER_ID)
         created = Expense
-        for recurring in self.sudo().search(domain):
+        for recurring in self.with_user(SUPERUSER_ID).search(domain):
             if Expense.search_count([("recurring_id", "=", recurring.id), ("period", "=", period)]):
                 continue
             try:

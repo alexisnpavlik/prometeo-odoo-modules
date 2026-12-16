@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Rentabilidad",
-    "version": "18.0.2.4.0",
+    "version": "18.0.2.5.0",
     "category": "Accounting",
     "summary": "Rentabilidad del negocio: ventas, compras y gastos en una pantalla",
     "description": """
@@ -27,6 +27,7 @@
         "views/profit_screen_views.xml",
         "views/bbl_category_views.xml",
         "views/bbl_expense_views.xml",
+        "views/bbl_recurring_views.xml",
         "views/menu_views.xml",
     ],
     "assets": {
