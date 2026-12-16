@@ -69,7 +69,17 @@ class BblExpense(models.Model):
         """Un gasto anulado no se edita."""
         if set(vals) - {"state"} and any(expense.state == "cancel" for expense in self):
             raise UserError(_("Un gasto anulado no se puede editar."))
-        return super().write(vals)
+        result = super().write(vals)
+        if "amount" in vals:
+            self._bbl_sync_recurring_amount()
+        return result
+
+    def _bbl_sync_recurring_amount(self):
+        """Lleva al fijo el monto corregido de su gasto más reciente: el mes siguiente sale con ese monto."""
+        for expense in self.filtered(lambda e: e.recurring_id and e.state != "cancel"):
+            recurring = expense.recurring_id.sudo()
+            if not recurring.last_generated_period or expense.period >= recurring.last_generated_period:
+                recurring.amount = expense.amount
 
     def unlink(self):
         """Los gastos se anulan; solo el admin técnico puede borrarlos."""

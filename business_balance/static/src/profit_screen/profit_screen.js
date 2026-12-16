@@ -10,6 +10,7 @@ import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { ExpenseDialog } from "./expense_dialog";
+import { formatAmountInput, parseAmount, pickCompany } from "./utils";
 
 const DEFAULT_TZ = "America/Argentina/Buenos_Aires";
 const MONTHS = [
@@ -64,7 +65,8 @@ export class ProfitScreen extends Component {
                 console.warn("Chart.js no disponible", e);
             }
             this.state.filters = await rpc("/business_balance/filters", {});
-            if (this.state.filters.companies.length > 1) {
+            // Con una sola empresa no hay vista "Todas": se arranca en la empresa del usuario.
+            if (this.state.filters.default_company) {
                 this.state.company = String(this.state.filters.default_company);
             }
             await this.load();
@@ -201,7 +203,7 @@ export class ProfitScreen extends Component {
 
     /** Empresa para un registro nuevo: la elegida en la pantalla, o la del diálogo si se mira "Todas". */
     targetCompany(values) {
-        return this.isAllCompanies ? values.company_id : Number(this.state.company) || this.state.filters.default_company;
+        return pickCompany(values.company_id, this.state.company, this.state.filters.default_company);
     }
 
     /** Fecha por defecto de un gasto nuevo: hoy si se mira el mes actual, si no el último día del mes mirado. */
@@ -339,7 +341,7 @@ export class ProfitScreen extends Component {
     }
 
     startEdit(expense, field) {
-        this.state.editing = { id: expense.id, field, value: String(expense[field]), original: expense[field] };
+        this.state.editing = { id: expense.id, field, value: field === "amount" ? formatAmountInput(expense[field]) : String(expense[field]), original: expense[field] };
         // autofocus no aplica a nodos insertados después de cargar la página.
         setTimeout(() => {
             const input = document.querySelector(".bbl-profit-wrap .bbl-inline-input");
@@ -367,7 +369,7 @@ export class ProfitScreen extends Component {
         this.state.editing = null;
         let value = ed.value.trim();
         if (ed.field === "amount") {
-            value = Number(value.replace(/\./g, "").replace(",", "."));
+            value = parseAmount(value);
             if (!(value > 0)) {
                 this.notification.add("El monto tiene que ser mayor a cero.", { type: "warning" });
                 return;

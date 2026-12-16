@@ -45,12 +45,13 @@ class BblRecurring(models.Model):
                 raise ValidationError(_("El monto tiene que ser mayor a cero."))
 
     def _bbl_next_amount(self):
-        """Monto del último gasto confirmado de este fijo, o el monto del fijo si no hay ninguno."""
+        """Monto con el que se genera el próximo mes: el del fijo.
+
+        El fijo sigue al último gasto del mes que se corrigió (ver bbl.expense.write), y una
+        edición directa del fijo gana sobre eso: vale para los meses que vienen.
+        """
         self.ensure_one()
-        last = self.env["bbl.expense"].sudo().search(
-            [("recurring_id", "=", self.id), ("state", "=", "confirmed")], order="date desc, id desc", limit=1,
-        )
-        return last.amount or self.amount
+        return self.amount
 
     def action_toggle_pause(self):
         """Pausa o reanuda la generación mensual."""

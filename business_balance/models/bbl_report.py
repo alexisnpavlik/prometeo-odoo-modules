@@ -109,9 +109,12 @@ class BblReport(models.AbstractModel):
         start, end = self._bbl_bounds(date_from, date_to)
         domain = [("state", "in", ("purchase", "done")), ("date_approve", ">=", start), ("date_approve", "<", end)]
         total = 0.0
-        for ids, field in ((net_ids, "amount_untaxed"), (gross_ids, "amount_total")):
-            if ids:
-                total += self._bbl_sum("purchase.order", domain + [("company_id", "in", ids)], field)
+        if gross_ids:
+            total += self._bbl_sum("purchase.order", domain + [("company_id", "in", gross_ids)], "amount_total_cc")
+        if net_ids:
+            orders = self.env["purchase.order"].sudo().search(domain + [("company_id", "in", net_ids)])
+            # amount_untaxed está en la moneda de la orden; currency_rate la lleva a la de la empresa.
+            total += sum(o.amount_untaxed / (o.currency_rate or 1.0) for o in orders)
         return total
 
     @api.model
@@ -149,7 +152,7 @@ class BblReport(models.AbstractModel):
         return start, start + relativedelta(months=1, days=-1)
 
     @api.model
-    def get_month(self, period, company_ids, with_vat, today=None):
+    def _bbl_get_month(self, period, company_ids, with_vat, today=None):
         """Rentabilidad del mes de `period` con variación, serie de 6 meses y banderas de la pantalla."""
         today = today or fields.Date.context_today(self)
         date_from, date_to = self._bbl_month_range(period)

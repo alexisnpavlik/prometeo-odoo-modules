@@ -86,3 +86,12 @@ class TestBblRecurring(BblCommon):
             "company_id": self.company.id, "date": "2026-10-31",
         }, make_recurring=True)
         self.assertEqual(self.env["bbl.expense"].browse(exp_id).recurring_id.day, 28)
+
+    def test_editing_recurring_amount_wins_over_last_confirmed(self):
+        rec = self._recurring()
+        first = self.env["bbl.recurring"]._bbl_generate(today=date(2026, 11, 1))
+        first.action_confirm()
+        rec.amount = 1000000
+        second = self.env["bbl.recurring"]._bbl_generate(today=date(2026, 12, 1))
+        self.assertEqual(second.amount, 1000000)
+

@@ -2,6 +2,7 @@
 
 import { Component, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
+import { formatAmountInput, parseAmount } from "./utils";
 
 const NEW_CATEGORY = "__new__";
 
@@ -29,7 +30,7 @@ export class ExpenseDialog extends Component {
         this.NEW_CATEGORY = NEW_CATEGORY;
         this.state = useState({
             name: v.name || "",
-            amount: v.amount ? String(v.amount) : "",
+            amount: v.amount ? formatAmountInput(v.amount) : "",
             categoryId: v.category_id ? String(v.category_id) : "",
             newCategory: "",
             date: v.date || "",
@@ -49,7 +50,7 @@ export class ExpenseDialog extends Component {
     validate() {
         const s = this.state;
         const errors = {};
-        const amount = Number(String(s.amount).replace(/\./g, "").replace(",", "."));
+        const amount = parseAmount(s.amount);
         if (!s.name.trim()) {
             errors.name = "Escribí qué es el gasto.";
         }

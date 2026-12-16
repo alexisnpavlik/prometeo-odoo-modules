@@ -47,7 +47,7 @@ class BblDashboardController(http.Controller):
         self._check_access(env)
         company_ids = self._bbl_company_ids(env, company)
         date_from = fields.Date.to_date(period).replace(day=1)
-        data = env["bbl.report"].get_month(date_from, company_ids, bool(with_vat))
+        data = env["bbl.report"]._bbl_get_month(date_from, company_ids, bool(with_vat))
         _from, date_to = env["bbl.report"]._bbl_month_range(date_from)
         expenses = env["bbl.expense"].sudo().search([
             ("company_id", "in", company_ids),

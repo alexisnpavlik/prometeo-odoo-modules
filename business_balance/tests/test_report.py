@@ -2,6 +2,8 @@
 from datetime import date
 from unittest.mock import patch
 
+from odoo.exceptions import AccessError
+from odoo.service.model import get_public_method
 from odoo.tests import tagged
 
 from .common import BblCommon
@@ -71,7 +73,7 @@ class TestBblReport(BblCommon):
     def test_get_month_series_and_variation(self):
         self._expense(100, date="2026-10-10")
         self._expense(200, date="2026-11-10")
-        m = self.report.get_month(date(2026, 11, 1), [self.company.id], False, today=date(2026, 12, 5))
+        m = self.report._bbl_get_month(date(2026, 11, 1), [self.company.id], False, today=date(2026, 12, 5))
         self.assertEqual(len(m["series"]), 6)
         self.assertEqual(m["series"][-1]["period"], "2026-11-01")
         self.assertEqual(m["series"][-1]["label"], "nov")
@@ -84,12 +86,31 @@ class TestBblReport(BblCommon):
         self.env["bbl.recurring"].create({
             "name": "Alquiler", "amount": 900, "category_id": self.cat_rent.id, "company_id": self.company.id,
         })
-        m = self.report.get_month(date(2026, 12, 1), [self.company.id], False, today=date(2026, 12, 2))
+        m = self.report._bbl_get_month(date(2026, 12, 1), [self.company.id], False, today=date(2026, 12, 2))
         self.assertEqual(m["expenses"], 900)
 
     def test_get_month_past_month_does_not_generate(self):
         self.env["bbl.recurring"].create({
             "name": "Alquiler", "amount": 900, "category_id": self.cat_rent.id, "company_id": self.company.id,
         })
-        m = self.report.get_month(date(2026, 11, 1), [self.company.id], False, today=date(2026, 12, 2))
+        m = self.report._bbl_get_month(date(2026, 11, 1), [self.company.id], False, today=date(2026, 12, 2))
         self.assertEqual(m["expenses"], 0)
+
+    def test_report_not_callable_over_rpc(self):
+        for name in ("get_month", "_bbl_get_month", "_bbl_profit_for"):
+            try:
+                get_public_method(self.report, name)
+            except (AccessError, AttributeError):
+                continue
+            self.fail(f"bbl.report.{name} se puede llamar por RPC")
+
+    def test_purchase_in_foreign_currency_uses_company_currency(self):
+        usd = self.setup_other_currency("EUR", rates=[("2016-01-01", 2.0)])
+        order = self._purchase(1000, "2026-11-11 12:00:00", vat=21)
+        order.currency_id = usd
+        order.order_line._compute_amount()
+        order._amount_all()
+        order._compute_currency_rate()
+        order._amount_all()
+        self.assertEqual(self.report._bbl_purchases(*NOV, [self.company.id], False), 500)
+        self.assertEqual(self.report._bbl_purchases(*NOV, [self.company.id], True), 605)
