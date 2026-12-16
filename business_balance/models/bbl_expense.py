@@ -12,7 +12,7 @@ EXPENSE_STATES = [
 class BblExpense(models.Model):
     _name = "bbl.expense"
     _description = "Gasto"
-    _inherit = ["mail.thread"]
+    _inherit = ["bbl.audit.mixin"]
     _order = "date desc, id desc"
 
     name = fields.Char(string="Descripción", required=True, tracking=True)

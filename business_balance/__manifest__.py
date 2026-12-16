@@ -27,6 +27,7 @@
         "views/profit_screen_views.xml",
         "views/bbl_category_views.xml",
         "views/bbl_expense_views.xml",
+        "views/bbl_recurring_views.xml",
         "views/menu_views.xml",
     ],
     "assets": {

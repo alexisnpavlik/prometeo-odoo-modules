@@ -5,6 +5,7 @@ import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl
 import { rpc } from "@web/core/network/rpc";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
+import { useSetupAction } from "@web/search/action_hook";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
@@ -41,10 +42,13 @@ export class ProfitScreen extends Component {
         this.dialog = useService("dialog");
         this.notification = useService("notification");
         this.action = useService("action");
+        // Al volver de un historial se retoma lo que se estaba mirando
+        useSetupAction({ getLocalState: () => ({ filters: this.pickFilters(this.state) }) });
+        const restored = (this.props.state && this.props.state.filters) || {};
         this.state = useState({
             // Filtros aplicados: los que usa la consulta
-            period: currentPeriod(),
-            companies: [],
+            period: restored.period || currentPeriod(),
+            companies: restored.companies || [],
             // Pantalla
             theme: localStorage.getItem("bbl_theme") || "dark",
             showFilters: false,
@@ -268,6 +272,16 @@ export class ProfitScreen extends Component {
         };
     }
 
+    /** Quién cargó y quién modificó, con año y hora: texto de ayuda de la celda. */
+    authorTitle(row) {
+        const when = (moment) => `${this.formatDate(moment.slice(0, 10))}/${moment.slice(0, 4)} a las ${moment.slice(11)}`;
+        const lines = [`Cargado por ${row.created_by || "el sistema"} el ${when(row.created_on)}`];
+        if (row.edited_on) {
+            lines.push(`Última modificación: ${row.edited_by || "el sistema"}, el ${when(row.edited_on)}`);
+        }
+        return lines.concat("Tocá para ver el historial").join("\n");
+    }
+
     formatDate(iso) {
         const [, m, d] = iso.split("-");
         return `${d}/${m}`;
@@ -399,9 +413,10 @@ export class ProfitScreen extends Component {
         });
     }
 
-    openHistory(expense) {
-        this.action.doAction("business_balance.action_bbl_expense_form", {
-            props: { resId: expense.id },
+    /** Ficha con todos los cambios. `kind`: "expense" o "recurring". */
+    openHistory(row, kind) {
+        this.action.doAction(`business_balance.action_bbl_${kind}_form`, {
+            props: { resId: row.id },
             additionalContext: this.ormContext.context,
         });
     }

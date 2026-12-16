@@ -22,12 +22,13 @@
             <t t-set-slot="content">
                 <t t-if="kind === 'expense'">
                     <DropdownItem onSelected="() => this.openExpenseDialog(row)">Editar</DropdownItem>
-                    <DropdownItem onSelected="() => this.openHistory(row)">Ver historial</DropdownItem>
+                    <DropdownItem onSelected="() => this.openHistory(row, 'expense')">Ver historial</DropdownItem>
                     <DropdownItem onSelected="() => this.cancelExpense(row)" class="'text-danger'">Anular</DropdownItem>
                 </t>
                 <t t-else="">
                     <DropdownItem onSelected="() => this.openRecurringDialog(row)">Editar</DropdownItem>
                     <DropdownItem onSelected="() => this.toggleRecurringPause(row)"><t t-esc="row.paused ? 'Reanudar' : 'Pausar'"/></DropdownItem>
+                    <DropdownItem onSelected="() => this.openHistory(row, 'recurring')">Ver historial</DropdownItem>
                     <DropdownItem onSelected="() => this.deleteRecurring(row)" class="'text-danger'">Eliminar</DropdownItem>
                 </t>
             </t>
@@ -37,6 +38,20 @@
     <!-- Pie de una tarjeta: cambio contra el mes anterior. Parámetro: c {arrow, tone, text} -->
     <t t-name="business_balance.KpiChange">
         <span class="kpi-subtext"><span t-if="c.arrow" t-att-class="c.tone"><t t-esc="c.arrow"/> </span><t t-esc="c.text"/></span>
+    </t>
+
+    <!-- Quién cargó y quién modificó una fila; abre su historial. Parámetros: row, kind -->
+    <t t-name="business_balance.Author">
+        <button type="button" class="bbl-author" t-att-title="authorTitle(row)" t-on-click="() => this.openHistory(row, kind)">
+            <span class="bbl-author-line">
+                <span class="bbl-author-name" t-esc="row.created_by || 'Automático'"/>
+                <span t-esc="'· ' + formatDate(row.created_on.slice(0, 10))"/>
+            </span>
+            <span t-if="row.edited_on" class="bbl-author-line bbl-author-edit">
+                <span class="bbl-author-name">Editado por <t t-esc="row.edited_by || 'el sistema'"/></span>
+                <span t-esc="'· ' + formatDate(row.edited_on.slice(0, 10))"/>
+            </span>
+        </button>
     </t>
 
     <t t-name="business_balance.ProfitScreen">
@@ -292,12 +307,13 @@
                                             <th t-if="showCompanyColumn">Empresa</th>
                                             <th class="num">Monto</th>
                                             <th>Estado</th>
+                                            <th>Cargado por</th>
                                             <th class="bbl-col-menu"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr t-if="!d.expense_rows.length">
-                                            <td t-att-colspan="showCompanyColumn ? 7 : 6" class="text-center text-muted empty-row">
+                                            <td t-att-colspan="showCompanyColumn ? 8 : 7" class="text-center text-muted empty-row">
                                                 Todavía no cargaste gastos este mes.
                                                 <button class="btn btn-secondary bbl-empty-btn" t-on-click="() => this.openExpenseDialog()">Cargar el primero</button>
                                             </td>
@@ -325,6 +341,7 @@
                                                             t-on-click="() => this.confirmExpenses([e.id])" title="Confirmar este monto">A confirmar ✓</button>
                                                     <span t-else="" class="stock-badge bbl-ok">Confirmado</span>
                                                 </td>
+                                                <td class="bbl-col-author"><t t-call="business_balance.Author"><t t-set="row" t-value="e"/><t t-set="kind" t-value="'expense'"/></t></td>
                                                 <td class="bbl-col-menu">
                                                     <t t-call="business_balance.RowMenu"><t t-set="row" t-value="e"/><t t-set="kind" t-value="'expense'"/></t>
                                                 </td>
@@ -360,12 +377,13 @@
                                             <th class="num">Monto</th>
                                             <th class="num">Próximo mes</th>
                                             <th>Estado</th>
+                                            <th>Cargado por</th>
                                             <th class="bbl-col-menu"></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr t-if="!d.recurrings.length">
-                                            <td t-att-colspan="showCompanyColumn ? 8 : 7" class="text-center text-muted empty-row">
+                                            <td t-att-colspan="showCompanyColumn ? 9 : 8" class="text-center text-muted empty-row">
                                                 Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
                                             </td>
                                         </tr>
@@ -381,6 +399,7 @@
                                                     <span t-if="r.paused" class="stock-badge bbl-muted-badge">Pausado</span>
                                                     <span t-else="" class="stock-badge bbl-ok">Activo</span>
                                                 </td>
+                                                <td class="bbl-col-author"><t t-call="business_balance.Author"><t t-set="row" t-value="r"/><t t-set="kind" t-value="'recurring'"/></t></td>
                                                 <td class="bbl-col-menu">
                                                     <t t-call="business_balance.RowMenu"><t t-set="row" t-value="r"/><t t-set="kind" t-value="'recurring'"/></t>
                                                 </td>

@@ -76,6 +76,7 @@ class BblDashboardController(http.Controller):
         ])
         expenses = expenses.sorted(lambda e: (STATE_ORDER[e.state], -e.date.toordinal(), -e.id))
         recurrings = env["bbl.recurring"].sudo().search([("company_id", "in", company_ids)])
+        expense_audit, recurring_audit = expenses._bbl_audit(), recurrings._bbl_audit()
         currency = env["res.company"].sudo().browse(company_ids[:1]).currency_id or env.company.currency_id
         data.update({
             "can_see_profit": can_see_profit,
@@ -90,6 +91,7 @@ class BblDashboardController(http.Controller):
                 "recurring": bool(e.recurring_id),
                 "company_id": e.company_id.id,
                 "company_name": e.company_id.name,
+                **expense_audit[e.id],
             } for e in expenses],
             "pending_count": sum(1 for e in expenses if e.state == "to_confirm"),
             "recurrings": [{
@@ -103,6 +105,7 @@ class BblDashboardController(http.Controller):
                 "category_name": r.category_id.name,
                 "company_id": r.company_id.id,
                 "company_name": r.company_id.name,
+                **recurring_audit[r.id],
             } for r in recurrings],
             "currency_symbol": currency.symbol,
         })
