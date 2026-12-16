@@ -215,20 +215,39 @@ class BblReport(models.AbstractModel):
         return series
 
     @api.model
+    def _bbl_open_month(self, date_from, company_ids, today):
+        """Al abrir el mes actual genera los gastos fijos que falten. Devuelve los datos comunes a todo usuario."""
+        in_progress = date_from == today.replace(day=1)
+        if in_progress:
+            self.env["bbl.recurring"]._bbl_generate(today=today, company_ids=company_ids)
+        return {
+            "period": fields.Date.to_string(date_from),
+            "in_progress": in_progress,
+            "mixed_currency": len(self.env["res.company"].sudo().browse(company_ids).currency_id) > 1,
+        }
+
+    @api.model
+    def _bbl_get_expenses_month(self, period, company_ids, today=None):
+        """Mes para quien solo carga gastos: su total, sin ventas, compras, IVA ni ganancia."""
+        today = today or fields.Date.context_today(self)
+        date_from, date_to = self._bbl_month_range(period)
+        result = self._bbl_open_month(date_from, company_ids, today)
+        result["expenses"] = sum(self._bbl_expenses(date_from, date_to, company_ids).values())
+        return result
+
+    @api.model
     def _bbl_get_month(self, period, company_ids, today=None):
         """Rentabilidad del mes de `period`: desglose, mes anterior, serie, compañías y banderas de la pantalla."""
         today = today or fields.Date.context_today(self)
         date_from, date_to = self._bbl_month_range(period)
-        if date_from == today.replace(day=1):
-            self.env["bbl.recurring"]._bbl_generate(today=today, company_ids=company_ids)
+        common = self._bbl_open_month(date_from, company_ids, today)
         by_company = self._bbl_profit_by_company(date_from, date_to, company_ids)
         prev_from, prev_to = self._bbl_previous_range(date_from, date_to, today)
         prev_by_company = self._bbl_profit_by_company(prev_from, prev_to, company_ids)
         companies = self.env["res.company"].sudo().browse(company_ids)
         result = self._bbl_totals(by_company.values())
         result.update({
-            "period": fields.Date.to_string(date_from),
-            "in_progress": date_from == today.replace(day=1),
+            **common,
             "prev": {
                 **self._bbl_totals(prev_by_company.values()),
                 "period": fields.Date.to_string(prev_from),
@@ -245,6 +264,5 @@ class BblReport(models.AbstractModel):
             } for company in companies if by_company[company.id]["has_data"]] if len(companies) > 1 else [],
             "has_purchase": "purchase.order" in self.env,
             "show_vat": bool(self._bbl_vat_company_ids(company_ids)),
-            "mixed_currency": len(companies.currency_id) > 1,
         })
         return result

@@ -176,7 +176,7 @@ class TestBblReport(BblCommon):
         self.assertEqual(m["expenses"], 0)
 
     def test_report_not_callable_over_rpc(self):
-        for name in ("get_month", "_bbl_get_month", "_bbl_profit_for"):
+        for name in ("get_month", "_bbl_get_month", "_bbl_get_expenses_month", "_bbl_profit_for"):
             try:
                 get_public_method(self.report, name)
             except (AccessError, AttributeError):

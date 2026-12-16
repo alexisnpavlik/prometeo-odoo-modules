@@ -188,6 +188,11 @@ export class ProfitScreen extends Component {
         return `${capitalize(monthName(period))} ${period.slice(0, 4)}`;
     }
 
+    /** Quien solo carga gastos no ve ventas ni ganancia: el servidor tampoco se las manda. */
+    get canSeeProfit() {
+        return Boolean(this.state.data && this.state.data.can_see_profit);
+    }
+
     get showCompanySelector() {
         return this.state.filters.companies.length > 1;
     }
@@ -210,8 +215,9 @@ export class ProfitScreen extends Component {
 
     /** Clases de la grilla de tarjetas: la cantidad varía si no hay Compras o si nadie paga IVA. */
     get kpiGridClass() {
-        const { has_purchase, show_vat } = this.state.data;
-        return `kpi-grid bbl-kpis bbl-kpis-${3 + (has_purchase ? 1 : 0) + (show_vat ? 1 : 0)}`;
+        const { can_see_profit, has_purchase, show_vat } = this.state.data;
+        const cards = can_see_profit ? 3 + (has_purchase ? 1 : 0) + (show_vat ? 1 : 0) : 1;
+        return `kpi-grid bbl-kpis bbl-kpis-${cards}`;
     }
 
     companyLabel(ids) {

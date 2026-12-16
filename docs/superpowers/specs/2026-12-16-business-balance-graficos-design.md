@@ -18,3 +18,7 @@
 - Un mes terminado se compara con el mes anterior **completo**; el mes en curso, con los mismos días del anterior.
 
 **Descartado:** torta (no puede mostrar una pérdida) y cascada (hay que saber leerla).
+
+## Permisos (aprobado 16/12/2026)
+
+Dos niveles, se elige uno en el usuario: **Cargar gastos** (gastos y gastos fijos, sin ventas, compras ni ganancia) y **Ver rentabilidad** (todo). El servidor arma una respuesta distinta para cada uno: la pantalla no recibe lo que no puede mostrar.

@@ -18,6 +18,7 @@
     .bbl-add-btn { white-space: nowrap; }
 
     // Tarjetas: todas en una fila en pantallas anchas, de a dos en medianas y en el teléfono
+    .bbl-kpis-1 { --bbl-cards: 1; }
     .bbl-kpis-3 { --bbl-cards: 3; }
     .bbl-kpis-4 { --bbl-cards: 4; }
     .bbl-kpis-5 { --bbl-cards: 5; }

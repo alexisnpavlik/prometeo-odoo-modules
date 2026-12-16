@@ -140,7 +140,7 @@
                             </t>
                         </button>
                         <div class="bbl-title-block">
-                            <h1>Rentabilidad del negocio</h1>
+                            <h1 t-esc="canSeeProfit ? 'Rentabilidad del negocio' : 'Gastos del negocio'"/>
                             <span class="bbl-header-sub">
                                 <t t-esc="periodLabel(state.period)"/> · <t t-esc="companyLabel(state.companies)"/>
                             </span>
@@ -177,7 +177,7 @@
 
                     <!-- ============ TARJETAS ============ -->
                     <div t-att-class="kpiGridClass" t-if="d">
-                        <div t-att-class="'kpi-card shadow-glow ' + (d.profit &lt; 0 ? 'red' : 'green')">
+                        <div t-if="canSeeProfit" t-att-class="'kpi-card shadow-glow ' + (d.profit &lt; 0 ? 'red' : 'green')">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title"><t t-esc="d.profit &lt; 0 ? 'Pérdida' : 'Ganancia'"/></span>
@@ -195,7 +195,7 @@
                             </div>
                         </div>
 
-                        <div class="kpi-card shadow-glow blue">
+                        <div class="kpi-card shadow-glow blue" t-if="canSeeProfit">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title">Ventas</span>
@@ -211,7 +211,7 @@
                             </div>
                         </div>
 
-                        <div class="kpi-card shadow-glow bbl-kpi-buy" t-if="d.has_purchase">
+                        <div class="kpi-card shadow-glow bbl-kpi-buy" t-if="canSeeProfit and d.has_purchase">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title">Compras</span>
@@ -247,7 +247,7 @@
                             </div>
                         </div>
 
-                        <div class="kpi-card shadow-glow bbl-kpi-vat" t-if="d.show_vat">
+                        <div class="kpi-card shadow-glow bbl-kpi-vat" t-if="canSeeProfit and d.show_vat">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
                                     <span class="kpi-title">IVA facturado</span>
@@ -263,7 +263,7 @@
                         </div>
                     </div>
 
-                    <ProfitOverview t-if="d" data="d" selected="state.period"
+                    <ProfitOverview t-if="canSeeProfit" data="d" selected="state.period"
                                     onSelectMonth.bind="goToPeriod" onAddExpense.bind="addExpense"/>
 
                     <t t-if="d">
@@ -391,9 +391,9 @@
                             </div>
                         </div>
 
-                        <ProfitBreakdown data="d"/>
+                        <ProfitBreakdown t-if="canSeeProfit" data="d"/>
 
-                        <p class="bbl-note">
+                        <p t-if="canSeeProfit" class="bbl-note">
                             Ganancia = ventas − compras − gastos<t t-if="d.show_vat"> − IVA de lo facturado</t>. Es una estimación para
                             decidir, no la liquidación de impuestos<t t-if="d.show_vat">: no descuenta el IVA de las compras</t>. Un mes con
                             mucha compra puede dar pérdida aunque esa mercadería se venda después.
