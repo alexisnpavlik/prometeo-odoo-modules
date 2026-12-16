@@ -14,7 +14,7 @@ class ResCompany(models.Model):
         """True si la empresa discrimina IVA (Responsable Inscripto).
 
         Sin localización argentina, o sin responsabilidad cargada, se asume
-        Responsable Inscripto: ante la duda se muestra el selector de IVA.
+        Responsable Inscripto: ante la duda se descuenta el IVA de lo facturado.
         """
         self.ensure_one()
         partner = self.sudo().partner_id

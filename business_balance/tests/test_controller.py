@@ -63,7 +63,7 @@ class TestBblController(BblCommon):
         self._expense(100, date="2026-11-20")
         self._expense(200, date="2026-11-02", state="to_confirm")
         self._expense(999, date="2026-11-03").action_cancel()
-        data = self.ctrl._bbl_month(self.env(user=self.bbl_user), "2026-11-01", "all", False)
+        data = self.ctrl._bbl_month(self.env(user=self.bbl_user), "2026-11-01", "all")
         self.assertEqual([e["amount"] for e in data["expense_rows"]], [200, 100])
         self.assertEqual(data["expenses"], 300)
         self.assertEqual(data["pending_count"], 1)
@@ -74,7 +74,7 @@ class TestBblController(BblCommon):
         self.env["bbl.recurring"].create({
             "name": "Luz", "amount": 100, "category_id": self.cat_services.id, "company_id": self.company_b.id,
         })
-        data = self.ctrl._bbl_month(self.env(user=self.bbl_user), "2026-11-01", "all", False)
+        data = self.ctrl._bbl_month(self.env(user=self.bbl_user), "2026-11-01", "all")
         self.assertEqual([(r["name"], r["next_amount"], r["company_name"]) for r in data["recurrings"]],
                          [("Luz", 100, self.company_b.name)])
 
@@ -87,4 +87,4 @@ class TestBblController(BblCommon):
     def test_group_required(self):
         plain = new_test_user(self.env, login="plain", groups="base.group_user")
         with self.assertRaises(AccessError):
-            self.ctrl._bbl_month(self.env(user=plain), "2026-11-01", "all", False)
+            self.ctrl._bbl_month(self.env(user=plain), "2026-11-01", "all")

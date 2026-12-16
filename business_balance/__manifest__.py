@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Rentabilidad",
-    "version": "18.0.2.0.0",
+    "version": "18.0.2.1.0",
     "category": "Accounting",
     "summary": "Rentabilidad del negocio: ventas, compras y gastos en una pantalla",
     "description": """
         Pantalla única para saber si el negocio es rentable:
-        Ganancia = Ventas (POS y facturas) - Compras confirmadas - Gastos.
+        Ganancia = Ventas (POS y facturas) - Compras confirmadas - Gastos - IVA de lo
+        facturado (solo Responsables Inscriptos).
 
         Los gastos se cargan y editan en la misma pantalla; los gastos fijos
         (alquiler, sueldos, servicios) se generan solos cada mes.

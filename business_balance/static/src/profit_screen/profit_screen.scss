@@ -11,15 +11,17 @@
         .btn-preset:disabled { opacity: 0.35; cursor: default; }
     }
     .bbl-month-label { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-primary); }
-    .preset-dates.bbl-two button:last-child { grid-column: auto; }
 
     // Cabecera: título con el resumen de lo que se está mirando
     .bbl-title-block { display: flex; flex-direction: column; min-width: 0; }
     .bbl-header-sub { font-size: 12px; color: var(--text-secondary); }
 
     // Tarjetas: todas en una fila en pantallas anchas, 2 × 2 en medianas, una por fila en el teléfono
-    .kpi-grid.bbl-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .kpi-grid.bbl-kpis.bbl-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bbl-kpis-3 { --bbl-cards: 3; }
+    .bbl-kpis-4 { --bbl-cards: 4; }
+    .bbl-kpis-5 { --bbl-cards: 5; }
+    .kpi-grid.bbl-kpis { grid-template-columns: repeat(var(--bbl-cards), minmax(0, 1fr)); }
+    .bbl-sales-split { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
     .kpi-value.bbl-gain, .bbl-up { color: var(--color-green); }
     .kpi-value.bbl-loss, .bbl-down { color: var(--color-red); }
 
@@ -78,13 +80,14 @@
 }
 
 @media (max-width: 1399px) {
-    .bbl-dashboard-wrap .kpi-grid.bbl-kpis,
-    .bbl-dashboard-wrap .kpi-grid.bbl-kpis.bbl-kpis-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    // Con cantidad impar, la ganancia ocupa la primera fila entera
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card:first-child:nth-last-child(odd) { grid-column: span 2; }
 }
 
 @media (max-width: 768px) {
-    .bbl-dashboard-wrap .kpi-grid.bbl-kpis,
-    .bbl-dashboard-wrap .kpi-grid.bbl-kpis.bbl-kpis-3 { grid-template-columns: minmax(0, 1fr); }
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis { grid-template-columns: minmax(0, 1fr); }
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card:first-child:nth-last-child(odd) { grid-column: auto; }
     .bbl-dashboard-wrap .bbl-chart-box { height: 200px; }
     .bbl-dashboard-wrap .bbl-header-sub { font-size: 11px; }
     .bbl-dashboard-wrap .filter-row.bbl-actions { justify-content: stretch; }

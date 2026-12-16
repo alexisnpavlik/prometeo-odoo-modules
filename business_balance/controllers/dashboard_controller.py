@@ -50,19 +50,17 @@ class BblDashboardController(http.Controller):
             "|", ("company_id", "=", False), ("company_id", "in", companies.ids),
         ])
         return {
-            "companies": [
-                {"id": c.id, "name": c.name, "vat_registered": c._bbl_is_vat_registered()} for c in companies
-            ],
+            "companies": [{"id": c.id, "name": c.name} for c in companies],
             "default_company": env.company.id,
             "categories": [{"id": c.id, "name": c.name} for c in categories],
         }
 
-    def _bbl_month(self, env, period, company, with_vat):
+    def _bbl_month(self, env, period, company):
         """Rentabilidad del mes más los gastos y gastos fijos a mostrar en la pantalla."""
         self._check_access(env)
         company_ids = self._bbl_company_ids(env, company)
         date_from = fields.Date.to_date(period).replace(day=1)
-        data = env["bbl.report"]._bbl_get_month(date_from, company_ids, bool(with_vat))
+        data = env["bbl.report"]._bbl_get_month(date_from, company_ids)
         _from, date_to = env["bbl.report"]._bbl_month_range(date_from)
         expenses = env["bbl.expense"].sudo().search([
             ("company_id", "in", company_ids),
@@ -109,7 +107,7 @@ class BblDashboardController(http.Controller):
         return self._bbl_filters(request.env)
 
     @http.route("/business_balance/month", type="json", auth="user")
-    def month(self, period=None, company="all", with_vat=True, **kwargs):
+    def month(self, period=None, company="all", **kwargs):
         """Rentabilidad, gastos y gastos fijos del mes pedido (YYYY-MM-01)."""
         period = period or fields.Date.to_string(fields.Date.context_today(request.env.user))
-        return self._bbl_month(request.env, period, company, with_vat)
+        return self._bbl_month(request.env, period, company)

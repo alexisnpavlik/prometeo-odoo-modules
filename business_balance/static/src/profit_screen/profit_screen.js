@@ -49,8 +49,6 @@ export class ProfitScreen extends Component {
             // Filtros aplicados: los que usa la consulta
             period: currentPeriod(),
             companies: [],
-            // Con IVA por defecto: solo queda sin IVA si el usuario lo eligió
-            withVat: localStorage.getItem("bbl_with_vat") !== "0",
             // Pantalla
             theme: localStorage.getItem("bbl_theme") || "dark",
             showFilters: false,
@@ -96,7 +94,6 @@ export class ProfitScreen extends Component {
             const data = await rpc("/business_balance/month", {
                 period: this.state.period,
                 company: JSON.stringify(this.state.companies),
-                with_vat: this.state.withVat,
             });
             if (seq !== this.loadSeq) {
                 return;
@@ -123,7 +120,7 @@ export class ProfitScreen extends Component {
     // --- Barra lateral (borrador) ---
 
     pickFilters(source) {
-        return { period: source.period, companies: [...source.companies], withVat: source.withVat };
+        return { period: source.period, companies: [...source.companies] };
     }
 
     toggleFilters() {
@@ -147,10 +144,6 @@ export class ProfitScreen extends Component {
         if (next <= currentPeriod()) {
             this.draft.period = next;
         }
-    }
-
-    setDraftVat(withVat) {
-        this.draft.withVat = withVat;
     }
 
     toggleCompanyPanel() {
@@ -183,12 +176,11 @@ export class ProfitScreen extends Component {
 
     async applyFilters() {
         Object.assign(this.state, this.pickFilters(this.draft), { showFilters: false, companyPanelOpen: false });
-        localStorage.setItem("bbl_with_vat", this.state.withVat ? "1" : "0");
         await this.refresh();
     }
 
     async clearFilters() {
-        Object.assign(this.draft, { period: currentPeriod(), companies: [], withVat: true });
+        Object.assign(this.draft, { period: currentPeriod(), companies: [] });
         this.state.companySearch = "";
         await this.applyFilters();
     }
@@ -237,14 +229,10 @@ export class ProfitScreen extends Component {
         return chosen.length ? all.filter((c) => chosen.includes(c.id)) : all;
     }
 
-    /** Alguna empresa del usuario es RI: se muestra el selector Sin/Con IVA en la barra lateral. */
-    get hasVatCompany() {
-        return this.state.filters.companies.some((c) => c.vat_registered);
-    }
-
-    /** Las empresas que se están mirando tienen IVA: las etiquetas "con/sin IVA" aplican a estos números. */
-    get vatApplies() {
-        return Boolean(this.state.data && this.state.data.show_vat_selector);
+    /** Clases de la grilla de tarjetas: la cantidad varía si no hay Compras o si nadie paga IVA. */
+    get kpiGridClass() {
+        const { has_purchase, show_vat } = this.state.data;
+        return `kpi-grid bbl-kpis bbl-kpis-${3 + (has_purchase ? 1 : 0) + (show_vat ? 1 : 0)}`;
     }
 
     companyLabel(ids) {

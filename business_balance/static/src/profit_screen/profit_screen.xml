@@ -74,14 +74,6 @@
                     </div>
                 </div>
 
-                <div class="sidebar-section" t-if="hasVatCompany">
-                    <h3>Importes</h3>
-                    <div class="preset-dates bbl-two">
-                        <button t-att-class="'btn-preset ' + (!draft.withVat ? 'active' : '')" t-on-click="() => this.setDraftVat(false)">Sin IVA</button>
-                        <button t-att-class="'btn-preset ' + (draft.withVat ? 'active' : '')" t-on-click="() => this.setDraftVat(true)">Con IVA</button>
-                    </div>
-                </div>
-
                 <div class="sidebar-section" t-if="showCompanySelector">
                     <h3>Filtros Avanzados</h3>
                     <div class="input-group">
@@ -145,7 +137,7 @@
                         <div class="bbl-title-block">
                             <h1>Rentabilidad del negocio</h1>
                             <span class="bbl-header-sub">
-                                <t t-esc="periodLabel(state.period)"/> · <t t-esc="companyLabel(state.companies)"/><t t-if="vatApplies"> · <t t-esc="state.withVat ? 'con IVA' : 'sin IVA'"/></t>
+                                <t t-esc="periodLabel(state.period)"/> · <t t-esc="companyLabel(state.companies)"/>
                             </span>
                         </div>
                     </div>
@@ -178,7 +170,7 @@
                     </div>
 
                     <!-- ============ TARJETAS ============ -->
-                    <div t-att-class="'kpi-grid bbl-kpis' + (d.has_purchase ? '' : ' bbl-kpis-3')" t-if="d">
+                    <div t-att-class="kpiGridClass" t-if="d">
                         <div t-att-class="'kpi-card shadow-glow ' + (d.profit &lt; 0 ? 'red' : 'green')">
                             <div class="kpi-card-inner">
                                 <div class="kpi-meta">
@@ -192,7 +184,7 @@
                                 </div>
                                 <div t-att-class="'kpi-value ' + (d.profit &lt; 0 ? 'bbl-loss' : 'bbl-gain')"><t t-esc="money(d.profit)"/></div>
                                 <div class="kpi-footer">
-                                    <span t-att-class="'kpi-subtext ' + variationClass"><t t-esc="variationText or 'Ventas − compras − gastos'"/></span>
+                                    <span t-att-class="'kpi-subtext ' + variationClass"><t t-esc="variationText or (d.show_vat ? 'Ventas − compras − gastos − IVA' : 'Ventas − compras − gastos')"/></span>
                                 </div>
                             </div>
                         </div>
@@ -209,7 +201,13 @@
                                     </div>
                                 </div>
                                 <div class="kpi-value"><t t-esc="money(d.sales)"/></div>
-                                <div class="kpi-footer"><span class="kpi-subtext"><t t-esc="vatApplies ? (state.withVat ? 'Con IVA' : 'Sin IVA') : 'Total del mes'"/></span></div>
+                                <div class="kpi-footer bbl-sales-split">
+                                    <t t-if="d.show_vat">
+                                        <span class="kpi-subtext">Facturado <strong t-esc="money(d.invoiced)"/><t t-if="d.invoiced_pct !== null"> (<t t-esc="d.invoiced_pct"/> %)</t></span>
+                                        <span class="kpi-subtext">Sin facturar <strong t-esc="money(d.not_invoiced)"/></span>
+                                    </t>
+                                    <span t-else="" class="kpi-subtext">Total del mes</span>
+                                </div>
                             </div>
                         </div>
 
@@ -248,6 +246,21 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="kpi-card shadow-glow red" t-if="d.show_vat">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-meta">
+                                    <span class="kpi-title">IVA facturado</span>
+                                    <div class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <line x1="19" y1="5" x2="5" y2="19"></line><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="kpi-value"><t t-esc="money(d.vat)"/></div>
+                                <div class="kpi-footer"><span class="kpi-subtext">De las facturas emitidas</span></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- ============ GRÁFICO (canvas siempre montado) ============ -->
@@ -258,7 +271,7 @@
                                 <p class="section-sub">Tocá una barra para ver ese mes</p>
                             </div>
                             <t t-call="business_balance.InfoTip">
-                                <t t-set="tip" t-value="'Cada barra es ventas − compras − gastos del mes. Un mes con mucha compra puede verse como pérdida aunque esa mercadería se venda después.'"/>
+                                <t t-set="tip" t-value="'Cada barra es ventas − compras − gastos del mes, menos el IVA de lo facturado si la empresa es Responsable Inscripto. No se descuenta el IVA de las compras: es una estimación, no la liquidación de impuestos. Un mes con mucha compra puede verse como pérdida aunque esa mercadería se venda después.'"/>
                             </t>
                         </div>
                         <div class="bbl-chart-box"><canvas t-ref="profitChart"/></div>
