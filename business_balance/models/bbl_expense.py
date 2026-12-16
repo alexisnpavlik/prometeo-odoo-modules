@@ -24,15 +24,39 @@ class BblExpense(models.Model):
     )
     currency_id = fields.Many2one(related="company_id.currency_id", string="Moneda")
     period = fields.Date(string="Mes", compute="_compute_period", store=True, index=True)
+    recurring_id = fields.Many2one("bbl.recurring", string="Gasto fijo", index=True, ondelete="set null")
     state = fields.Selection(
         EXPENSE_STATES, string="Estado", required=True, default="confirmed", index=True, tracking=True,
     )
+
+    _sql_constraints = [
+        ("recurring_period_unique", "unique(recurring_id, period)", "Ese gasto fijo ya tiene un gasto en ese mes."),
+    ]
 
     @api.depends("date")
     def _compute_period(self):
         """Primer día del mes de la fecha del gasto."""
         for expense in self:
             expense.period = expense.date.replace(day=1) if expense.date else False
+
+    @api.model
+    def bbl_add_expense(self, vals, make_recurring=False):
+        """Crea un gasto confirmado; con `make_recurring` crea también su gasto fijo.
+
+        El gasto cargado ocupa el mes del fijo, así la generación automática no lo duplica.
+        """
+        expense = self.create(dict(vals, state="confirmed"))
+        if make_recurring:
+            recurring = self.env["bbl.recurring"].create({
+                "name": expense.name,
+                "amount": expense.amount,
+                "category_id": expense.category_id.id,
+                "company_id": expense.company_id.id,
+                "day": min(expense.date.day, 28),
+                "last_generated_period": expense.period,
+            })
+            expense.recurring_id = recurring
+        return expense.id
 
     @api.constrains("amount")
     def _check_amount(self):

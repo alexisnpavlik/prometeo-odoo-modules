@@ -21,6 +21,7 @@
         "security/security.xml",
         "security/ir.model.access.csv",
         "data/bbl_category_data.xml",
+        "data/ir_cron.xml",
         "views/res_config_settings_views.xml",
         "views/dashboard_views.xml",
         "views/bbl_category_views.xml",
