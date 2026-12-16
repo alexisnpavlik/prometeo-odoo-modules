@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Rentabilidad",
-    "version": "18.0.2.3.0",
+    "version": "18.0.2.4.0",
     "category": "Accounting",
     "summary": "Rentabilidad del negocio: ventas, compras y gastos en una pantalla",
     "description": """
