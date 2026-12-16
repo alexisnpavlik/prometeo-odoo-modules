@@ -86,3 +86,8 @@ class TestBblAccess(BblCommon):
 
     def test_filters_for_loader(self):
         self.assertEqual(len(self.ctrl._bbl_filters(self.env(user=self.loader))["companies"]), 2)
+
+    def test_default_permission_is_expense_loader(self):
+        user = self.env["res.users"].create({"name": "Nuevo", "login": "bbl_default"})
+        self.assertTrue(user.has_group("business_balance.group_bbl_expense"))
+        self.assertFalse(user.has_group("business_balance.group_bbl_user"))

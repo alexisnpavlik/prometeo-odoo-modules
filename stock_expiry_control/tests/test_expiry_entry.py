@@ -168,3 +168,7 @@ class TestExpiryEntry(ExpiryCommon):
         picking.button_validate()
         found = self.env["stock.expiry.entry"].search([("is_pending", "=", True)])
         self.assertIn(entry, found)
+
+    def test_default_permission_is_manager(self):
+        user = self.env["res.users"].create({"name": "Nuevo", "login": "exp_default"})
+        self.assertTrue(user.has_group("stock_expiry_control.group_expiry_manager"))
