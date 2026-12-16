@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Título con el dato resaltado. Parámetro: title {before, strong, tone, after} -->
+    <t t-name="business_balance.BlockTitle">
+        <h3 class="bbl-answer"><t t-esc="title.before"/><span t-if="title.strong" t-att-class="'bbl-' + title.tone" t-esc="title.strong"/><t t-esc="title.after or ''"/></h3>
+    </t>
+
+    <t t-name="business_balance.ProfitOverview">
+        <div class="bbl-row">
+            <!-- ============ ENTRÓ / SALIÓ ============ -->
+            <section class="glass-panel padded bbl-flow">
+                <p class="bbl-eyebrow">Lo que entró y lo que salió, mes a mes</p>
+                <t t-call="business_balance.BlockTitle"><t t-set="title" t-value="flowTitle"/></t>
+                <p class="bbl-note"><t t-esc="flowReason"/> Tocá un mes para ver su detalle.</p>
+                <ul class="bbl-legend">
+                    <li><span class="bbl-sw bbl-c-sales"/>Entró: ventas</li>
+                    <li>Salió:</li>
+                    <li t-foreach="costs" t-as="c" t-key="c.key"><span t-att-class="'bbl-sw bbl-c-' + c.color"/><t t-esc="c.label"/></li>
+                </ul>
+                <div class="bbl-chart">
+                    <div class="bbl-axis" aria-hidden="true">
+                        <span t-foreach="axis.ticks" t-as="tick" t-key="tick" t-attf-style="bottom: {{ (tick / axis.top) * 100 }}%"><b t-esc="short(tick)"/></span>
+                    </div>
+                    <div class="bbl-months">
+                        <button t-foreach="months" t-as="m" t-key="m.period" type="button" class="bbl-month"
+                                t-att-aria-current="m.selected ? 'true' : undefined" t-att-aria-label="m.aria"
+                                t-on-click="() => props.onSelectMonth(m.period)">
+                            <span class="bbl-pair">
+                                <span class="bbl-col bbl-c-sales" t-attf-style="height: {{ m.salesHeight }}"/>
+                                <span class="bbl-stack">
+                                    <span t-foreach="m.parts" t-as="p" t-key="p.key" t-att-class="'bbl-c-' + p.color" t-attf-style="height: {{ p.height }}"/>
+                                </span>
+                            </span>
+                            <span class="bbl-month-name"><span class="bbl-full" t-esc="m.label"/><span class="bbl-short" t-esc="m.label.slice(0, 3)"/></span>
+                            <t t-if="m.has_data">
+                                <span t-att-class="'bbl-month-profit ' + (m.loss ? 'bbl-bad' : 'bbl-good')">
+                                    <span class="bbl-full" t-esc="money(m.profit)"/><span class="bbl-short" t-esc="short(m.profit)"/>
+                                </span>
+                                <span class="bbl-month-sub">
+                                    <t t-if="m.loss">pérdida</t>
+                                    <t t-elif="m.keeps !== null"><span class="bbl-full">te quedó el </span><t t-esc="pct(m.keeps)"/></t>
+                                </span>
+                            </t>
+                            <span t-else="" class="bbl-month-sub">Sin datos</span>
+                            <span t-if="m.in_progress" class="bbl-month-sub">en curso</span>
+                            <span t-if="m.has_data" class="bbl-tip">
+                                <span><span>Ventas</span><span t-esc="money(m.sales)"/></span>
+                                <span t-foreach="costs" t-as="c" t-key="c.key"><span><span t-att-class="'bbl-sw bbl-c-' + c.color"/><t t-esc="c.label"/></span><span t-esc="money(-m[c.key])"/></span>
+                                <span class="bbl-tip-total"><span t-esc="m.loss ? 'Pérdida' : 'Ganancia'"/><span t-esc="money(m.profit)"/></span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ DE CADA $ 100 ============ -->
+            <section class="glass-panel padded">
+                <p class="bbl-eyebrow">En qué se va cada <t t-esc="money(100)"/> que vendés</p>
+                <t t-set="s" t-value="split"/>
+                <t t-if="s">
+                    <h3 class="bbl-answer">
+                        <t t-esc="s.loss ? 'Por cada ' : 'De cada '"/><t t-esc="money(100)"/><t t-esc="s.loss ? ' te faltaron ' : ' te quedaron '"/>
+                        <span t-att-class="s.loss ? 'bbl-bad' : 'bbl-good'" t-esc="s.keeps"/>
+                    </h3>
+                    <div class="bbl-seg" aria-hidden="true">
+                        <span t-foreach="s.segments" t-as="seg" t-key="seg.key" t-att-class="'bbl-c-' + seg.color" t-attf-style="flex-grow: {{ seg.grow }}"/>
+                    </div>
+                    <ul class="bbl-list">
+                        <li>
+                            <strong><span t-att-class="'bbl-sw bbl-c-' + (s.loss ? 'loss' : 'gain')"/><t t-esc="s.loss ? 'Te faltan' : 'Te queda'"/></strong>
+                            <span class="bbl-units" t-esc="s.keeps"/>
+                            <span class="bbl-amount" t-esc="money(Math.abs(d.profit))"/>
+                            <span class="bbl-before" t-esc="s.keepsBefore or ''"/>
+                        </li>
+                        <li t-foreach="s.rows" t-as="r" t-key="r.key">
+                            <span><span t-att-class="'bbl-sw bbl-c-' + r.color"/><t t-esc="r.label"/></span>
+                            <span class="bbl-units" t-esc="r.units"/>
+                            <span class="bbl-amount" t-esc="money(r.amount)"/>
+                            <span class="bbl-before" t-esc="r.before or ''"/>
+                            <div t-if="r.missing" class="bbl-missing">
+                                <span>Sin gastos cargados, la ganancia real puede ser menor.</span>
+                                <button type="button" class="btn btn-secondary" t-on-click="() => props.onAddExpense()">+ Agregar gasto</button>
+                            </div>
+                        </li>
+                    </ul>
+                </t>
+                <t t-else="">
+                    <h3 class="bbl-answer">En <t t-esc="month"/> todavía no hay ventas</h3>
+                    <p class="bbl-note">Cuando haya, acá vas a ver el reparto.</p>
+                </t>
+            </section>
+        </div>
+    </t>
+
+    <t t-name="business_balance.ProfitBreakdown">
+        <div t-if="showCompanies or d.show_vat" class="bbl-row">
+            <!-- ============ POR SUCURSAL ============ -->
+            <section t-if="showCompanies" class="glass-panel padded bbl-companies">
+                <p class="bbl-eyebrow">Ganancia por sucursal</p>
+                <t t-call="business_balance.BlockTitle"><t t-set="title" t-value="companiesTitle"/></t>
+                <p class="bbl-note" t-esc="companiesNote"/>
+                <table class="bbl-table bbl-companies-table">
+                    <thead>
+                        <tr>
+                            <th>Sucursal</th>
+                            <th class="bbl-bar-cell" aria-hidden="true"/>
+                            <th class="num">Ganancia</th>
+                            <th class="num">Ventas</th>
+                            <th class="num">Le queda</th>
+                            <th class="num bbl-change-cell">Cambio</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="visibleCompanies" t-as="c" t-key="c.id">
+                            <td class="bbl-name-cell" t-esc="c.name"/>
+                            <td class="bbl-bar-cell" aria-hidden="true">
+                                <div class="bbl-hbar"><span t-att-class="'bbl-c-' + (c.loss ? 'loss' : 'gain')" t-attf-style="left: {{ c.left }}%; width: {{ c.width }}%"/></div>
+                            </td>
+                            <td t-att-class="'num bbl-profit-cell' + (c.loss ? ' bbl-bad' : '')"><strong t-esc="money(c.profit)"/></td>
+                            <td class="num bbl-sales-cell" t-esc="money(c.sales)"/>
+                            <td class="num bbl-keeps-cell" t-esc="c.keeps"/>
+                            <td class="num bbl-change-cell">
+                                <span t-if="c.change" t-att-class="c.change &lt; 0 ? 'bbl-bad' : 'bbl-good'"><t t-esc="c.change &lt; 0 ? '▼ ' : '▲ '"/><t t-esc="pct(Math.abs(c.change))"/></span>
+                                <t t-else="" t-esc="c.change === 0 ? '=' : '—'"/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="bbl-note bbl-change-cell">Cambio: ganancia contra <t t-esc="previousName"/>.</p>
+                <button t-if="canExpand" type="button" class="btn btn-secondary bbl-more" t-on-click="toggleAll"
+                        t-att-aria-expanded="state.showAll ? 'true' : 'false'"
+                        t-esc="state.showAll ? 'Ver menos' : 'Ver las ' + d.companies.length + ' sucursales'"/>
+            </section>
+
+            <!-- ============ FACTURACIÓN ============ -->
+            <section t-if="d.show_vat" class="glass-panel padded">
+                <p class="bbl-eyebrow">Cuánto facturaste</p>
+                <t t-if="d.invoiced_pct !== null">
+                    <h3 class="bbl-answer">Facturaste el <t t-esc="pct(d.invoiced_pct)"/> de lo que vendiste</h3>
+                    <div class="bbl-seg" aria-hidden="true"><span class="bbl-c-sales" t-attf-style="width: {{ invoicedWidth }}"/></div>
+                </t>
+                <h3 t-else="" class="bbl-answer">En <t t-esc="month"/> todavía no hay ventas</h3>
+                <ul class="bbl-list bbl-list-money">
+                    <li>
+                        <span><span class="bbl-sw bbl-c-sales"/>Facturado</span>
+                        <strong class="bbl-units-sm" t-esc="money(d.invoiced)"/>
+                        <span class="bbl-amount">Te genera <t t-esc="money(d.vat)"/> de IVA</span>
+                    </li>
+                    <li>
+                        <span><span class="bbl-sw bbl-c-empty"/>Sin facturar</span>
+                        <strong class="bbl-units-sm" t-esc="money(d.not_invoiced)"/>
+                    </li>
+                </ul>
+                <h4 class="bbl-mini-title">Porcentaje facturado por mes</h4>
+                <ul class="bbl-mini">
+                    <li t-foreach="invoicedMonths" t-as="m" t-key="m.period" t-att-class="m.selected ? 'selected' : ''">
+                        <span class="bbl-mini-box" aria-hidden="true"><span class="bbl-c-sales" t-attf-style="height: {{ m.height }}"/></span>
+                        <span t-esc="m.pct === null ? '—' : pct(m.pct)"/>
+                        <span class="bbl-mini-month" t-esc="m.label"/>
+                    </li>
+                </ul>
+            </section>
+        </div>
+
+        <!-- ============ TABLA ============ -->
+        <details class="glass-panel bbl-details">
+            <summary>Ver los números en una tabla</summary>
+            <div class="table-responsive">
+                <table class="bbl-table">
+                    <thead>
+                        <tr>
+                            <th>Mes</th>
+                            <th class="num">Ventas</th>
+                            <th t-foreach="costs" t-as="c" t-key="c.key" class="num" t-esc="c.label"/>
+                            <th class="num">Ganancia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="d.series" t-as="m" t-key="m.period">
+                            <td><t t-esc="monthLabel(m.period)"/><t t-if="m.in_progress"> (en curso)</t></td>
+                            <td class="num" t-esc="m.has_data ? money(m.sales) : '—'"/>
+                            <td t-foreach="costs" t-as="c" t-key="c.key" class="num" t-esc="m.has_data ? money(m[c.key]) : '—'"/>
+                            <td class="num"><strong t-esc="m.has_data ? money(m.profit) : '—'"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </t>
+</templates>

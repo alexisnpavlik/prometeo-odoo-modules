@@ -1,0 +1,183 @@
+/* Gráficos de Rentabilidad, en HTML. Un color por concepto, igual en tarjetas, gráficos y referencias.
+   Paletas validadas (daltonismo y contraste) sobre el fondo de cada tema. */
+.bbl-dashboard-wrap {
+    --bbl-sales: #3b82f6;
+    --bbl-buy: #d97706;
+    --bbl-exp: #db2777;
+    --bbl-vat: #8b5cf6;
+    --bbl-gain: #10b981;
+    --bbl-loss: #ef4444;
+    --bbl-gain-ink: #34d399;
+    --bbl-loss-ink: #f87171;
+    --bbl-track: rgba(148, 163, 184, 0.14);
+    --bbl-line: rgba(148, 163, 184, 0.2);
+    --bbl-pop: #0b1120;
+}
+.bbl-dashboard-wrap.theme-light {
+    --bbl-sales: #2563eb;
+    --bbl-exp: #be185d;
+    --bbl-vat: #7c3aed;
+    --bbl-gain: #059669;
+    --bbl-loss: #dc2626;
+    --bbl-gain-ink: #047857;
+    --bbl-loss-ink: #b91c1c;
+    --bbl-track: rgba(15, 23, 42, 0.07);
+    --bbl-line: rgba(15, 23, 42, 0.14);
+    --bbl-pop: #ffffff;
+}
+.bbl-dashboard-wrap .bbl-c-sales { background-color: var(--bbl-sales); }
+.bbl-dashboard-wrap .bbl-c-buy { background-color: var(--bbl-buy); }
+.bbl-dashboard-wrap .bbl-c-exp { background-color: var(--bbl-exp); }
+.bbl-dashboard-wrap .bbl-c-vat { background-color: var(--bbl-vat); }
+.bbl-dashboard-wrap .bbl-c-gain { background-color: var(--bbl-gain); }
+.bbl-dashboard-wrap .bbl-c-loss { background-color: var(--bbl-loss); }
+.bbl-dashboard-wrap .bbl-c-empty { background-color: var(--bbl-track); box-shadow: inset 0 0 0 1px var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-good { color: var(--bbl-gain-ink); }
+.bbl-dashboard-wrap .bbl-bad { color: var(--bbl-loss-ink); }
+
+/* Dos bloques por fila; si queda uno solo o no entran, uno debajo del otro */
+.bbl-dashboard-wrap .tab-content { container: bbl-content / inline-size; }
+.bbl-dashboard-wrap .bbl-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
+.bbl-dashboard-wrap .bbl-row > :only-child { grid-column: 1 / -1; }
+@container bbl-content (max-width: 940px) {
+    .bbl-dashboard-wrap .bbl-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+.bbl-dashboard-wrap .bbl-eyebrow { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-answer { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--text-primary); text-wrap: balance; }
+.bbl-dashboard-wrap .bbl-note { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-sw { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 3px; vertical-align: -1px; }
+.bbl-dashboard-wrap .bbl-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--text-secondary); }
+
+/* --- Entró / salió --- */
+.bbl-dashboard-wrap .bbl-flow { container: bbl-flow / inline-size; }
+.bbl-dashboard-wrap .bbl-chart { position: relative; margin-top: 12px; padding-left: 64px; }
+.bbl-dashboard-wrap .bbl-axis { position: absolute; top: 20px; left: 0; right: 0; height: 210px; pointer-events: none; }
+.bbl-dashboard-wrap .bbl-axis > span { position: absolute; left: 64px; right: 0; border-top: 1px solid var(--bbl-line); }
+.bbl-dashboard-wrap .bbl-axis b { position: absolute; right: calc(100% + 8px); top: -9px; font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap; color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.bbl-dashboard-wrap .bbl-month {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    padding: 19px 4px 10px;
+    font: inherit;
+    text-align: center;
+    color: var(--text-primary);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.bbl-dashboard-wrap .bbl-month:hover { background: var(--bbl-track); }
+.bbl-dashboard-wrap .bbl-month[aria-current] { background: var(--bbl-track); border-color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-month:focus-visible,
+.bbl-dashboard-wrap .bbl-details summary:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
+.bbl-dashboard-wrap .bbl-pair { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 210px; }
+.bbl-dashboard-wrap .bbl-col,
+.bbl-dashboard-wrap .bbl-stack { width: min(38px, 42%); border-radius: 5px 5px 0 0; overflow: hidden; }
+.bbl-dashboard-wrap .bbl-stack { display: flex; flex-direction: column-reverse; height: 100%; }
+/* El corte entre tramos se pinta adentro para no alterar la altura */
+.bbl-dashboard-wrap .bbl-stack > span { flex: none; }
+.bbl-dashboard-wrap .bbl-stack > span:last-child { border-radius: 5px 5px 0 0; }
+.bbl-dashboard-wrap .bbl-stack > span + span { border-bottom: 1px solid var(--bg-base); }
+.bbl-dashboard-wrap .bbl-month-name { margin-top: 8px; font-size: 15px; }
+.bbl-dashboard-wrap .bbl-month[aria-current] .bbl-month-name { font-weight: 700; }
+.bbl-dashboard-wrap .bbl-month-profit { font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bbl-dashboard-wrap .bbl-month-sub { font-size: 13px; color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-short { display: none; }
+.bbl-dashboard-wrap .bbl-tip {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% - 60px);
+    left: 50%;
+    translate: -50% 0;
+    width: 240px;
+    padding: 10px 12px;
+    font-size: 13px;
+    text-align: left;
+    background: var(--bbl-pop);
+    border: 1px solid var(--text-secondary);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+.bbl-dashboard-wrap .bbl-tip > span { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bbl-dashboard-wrap .bbl-tip > .bbl-tip-total { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--bbl-line); font-weight: 700; }
+.bbl-dashboard-wrap .bbl-month:hover .bbl-tip,
+.bbl-dashboard-wrap .bbl-month:focus-visible .bbl-tip { display: block; }
+.bbl-dashboard-wrap .bbl-month:last-child .bbl-tip { left: auto; right: 0; translate: none; }
+@container bbl-flow (max-width: 760px) {
+    .bbl-dashboard-wrap .bbl-full { display: none; }
+    .bbl-dashboard-wrap .bbl-short { display: inline; }
+}
+@container bbl-flow (max-width: 480px) {
+    .bbl-dashboard-wrap .bbl-chart { padding-left: 0; }
+    .bbl-dashboard-wrap .bbl-axis > span { left: 0; }
+    .bbl-dashboard-wrap .bbl-axis b,
+    .bbl-dashboard-wrap .bbl-month .bbl-tip { display: none; }
+    .bbl-dashboard-wrap .bbl-months { gap: 2px; }
+    .bbl-dashboard-wrap .bbl-month { padding-left: 0; padding-right: 0; }
+    .bbl-dashboard-wrap .bbl-month-name,
+    .bbl-dashboard-wrap .bbl-month-profit { font-size: 13px; }
+    .bbl-dashboard-wrap .bbl-month-sub { font-size: 12px; }
+}
+
+/* --- De cada $ 100 y facturación --- */
+.bbl-dashboard-wrap .bbl-seg { display: flex; gap: 2px; height: 34px; margin: 16px 0 12px; border-radius: 8px; overflow: hidden; background: var(--bbl-track); }
+.bbl-dashboard-wrap .bbl-seg > span { flex-basis: 0; }
+.bbl-dashboard-wrap .bbl-seg > span[style^="width"] { flex: none; }
+.bbl-dashboard-wrap .bbl-list { margin: 0; padding: 0; list-style: none; }
+.bbl-dashboard-wrap .bbl-list li { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 0 12px; padding: 9px 0; font-size: 15px; color: var(--text-primary); border-top: 1px solid var(--bbl-line); }
+.bbl-dashboard-wrap .bbl-list li:first-child { border-top: 0; }
+.bbl-dashboard-wrap .bbl-list-money li { grid-template-columns: minmax(0, 1fr) auto; }
+.bbl-dashboard-wrap .bbl-units { font-size: 18px; font-weight: 700; text-align: right; }
+.bbl-dashboard-wrap .bbl-units-sm { text-align: right; font-variant-numeric: tabular-nums; }
+.bbl-dashboard-wrap .bbl-amount { padding-left: 19px; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bbl-dashboard-wrap .bbl-before { font-size: 13px; text-align: right; color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-missing { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; font-size: 14px; color: var(--text-secondary); }
+.bbl-dashboard-wrap .bbl-missing .btn,
+.bbl-dashboard-wrap .bbl-more { min-height: 40px; }
+.bbl-dashboard-wrap .bbl-mini-title { margin: 16px 0 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.bbl-dashboard-wrap .bbl-mini { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; text-align: center; font-size: 13px; color: var(--text-primary); }
+.bbl-dashboard-wrap .bbl-mini li { display: flex; flex-direction: column; }
+.bbl-dashboard-wrap .bbl-mini .selected { font-weight: 700; }
+.bbl-dashboard-wrap .bbl-mini-box { display: flex; align-items: flex-end; justify-content: center; height: 64px; }
+.bbl-dashboard-wrap .bbl-mini-box > span { width: 22px; border-radius: 4px 4px 0 0; }
+.bbl-dashboard-wrap .bbl-mini li:not(.selected) .bbl-mini-box > span { opacity: 0.45; }
+.bbl-dashboard-wrap .bbl-mini-month { color: var(--text-secondary); }
+
+/* --- Por sucursal y tabla de números --- */
+.bbl-dashboard-wrap .bbl-table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 14px; color: var(--text-primary); }
+.bbl-dashboard-wrap .bbl-table th { padding: 6px 8px; font-size: 13px; font-weight: 600; text-align: left; color: var(--text-secondary); border-bottom: 1px solid var(--bbl-line); }
+.bbl-dashboard-wrap .bbl-table td { padding: 9px 8px; border-bottom: 1px solid var(--bbl-line); }
+.bbl-dashboard-wrap .bbl-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bbl-dashboard-wrap .bbl-table .bbl-bar-cell { width: 32%; min-width: 90px; }
+.bbl-dashboard-wrap .bbl-hbar { position: relative; height: 18px; border-radius: 4px; overflow: hidden; background: var(--bbl-track); }
+.bbl-dashboard-wrap .bbl-hbar > span { position: absolute; top: 0; bottom: 0; }
+.bbl-dashboard-wrap .bbl-more { margin-top: 12px; }
+.bbl-dashboard-wrap .bbl-details { padding: 6px 20px; }
+.bbl-dashboard-wrap .bbl-details summary { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.bbl-dashboard-wrap .bbl-details summary::before { content: "▸"; margin-right: 8px; }
+.bbl-dashboard-wrap .bbl-details[open] summary::before { content: "▾"; }
+.bbl-dashboard-wrap .bbl-details .table-responsive { margin-bottom: 14px; }
+.bbl-dashboard-wrap .bbl-companies { container: bbl-companies / inline-size; }
+@container bbl-companies (max-width: 600px) {
+    /* Cada sucursal pasa a ser un renglón apilado: nombre y ganancia, barra, ventas y lo que le queda */
+    .bbl-dashboard-wrap .bbl-companies-table thead,
+    .bbl-dashboard-wrap .bbl-companies .bbl-change-cell { display: none; }
+    .bbl-dashboard-wrap .bbl-companies-table,
+    .bbl-dashboard-wrap .bbl-companies-table tbody { display: block; }
+    .bbl-dashboard-wrap .bbl-companies-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--bbl-line); }
+    .bbl-dashboard-wrap .bbl-companies-table td { padding: 0; border: 0; }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-name-cell { grid-area: 1 / 1; }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-profit-cell { grid-area: 1 / 2; }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-bar-cell { grid-area: 2 / 1 / 3 / 3; width: auto; margin: 4px 0; }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-sales-cell { grid-area: 3 / 1; text-align: left; font-size: 13px; color: var(--text-secondary); }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-keeps-cell { grid-area: 3 / 2; font-size: 13px; color: var(--text-secondary); }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-sales-cell::before { content: "Ventas "; }
+    .bbl-dashboard-wrap .bbl-companies-table .bbl-keeps-cell::before { content: "Le queda: "; }
+}

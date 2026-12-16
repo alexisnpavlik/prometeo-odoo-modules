@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="bbl_res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.bbl</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Rentabilidad" name="business_balance" groups="business_balance.group_bbl_user">
+                    <field name="bbl_has_purchase" invisible="1"/>
+                    <block title="Ventas" name="bbl_sales">
+                        <setting string="Facturas fuera del POS" help="Las facturas de cliente que no vienen del POS suman a las ventas. Dejalo apagado si facturás a mano ventas que ya cobraste en el POS: se contarían dos veces.">
+                            <field name="bbl_include_invoices"/>
+                        </setting>
+                    </block>
+                    <block title="Compras" name="bbl_purchases" invisible="not bbl_has_purchase">
+                        <setting string="Las compras restan de la ganancia" help="Las órdenes de compra confirmadas en el mes restan de la ganancia de ese mes.">
+                            <field name="bbl_purchases_subtract"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

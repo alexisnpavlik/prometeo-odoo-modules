@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Ícono de ayuda con tooltip, igual que en los dashboards de métricas. Parámetro: tip -->
+    <t t-name="business_balance.InfoTip">
+        <div t-att-class="'info-tooltip-wrapper ' + (align or 'tooltip-right')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <div class="info-tooltip-text"><t t-esc="tip"/></div>
+        </div>
+    </t>
+
+    <!-- Menú de acciones de una fila. Parámetros: row, kind ('expense' o 'recurring') -->
+    <t t-name="business_balance.RowMenu">
+        <Dropdown position="'bottom-end'">
+            <button class="btn btn-secondary btn-icon-only bbl-row-menu" title="Más acciones">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+            </button>
+            <t t-set-slot="content">
+                <t t-if="kind === 'expense'">
+                    <DropdownItem onSelected="() => this.openExpenseDialog(row)">Editar</DropdownItem>
+                    <DropdownItem onSelected="() => this.openHistory(row)">Ver historial</DropdownItem>
+                    <DropdownItem onSelected="() => this.cancelExpense(row)" class="'text-danger'">Anular</DropdownItem>
+                </t>
+                <t t-else="">
+                    <DropdownItem onSelected="() => this.openRecurringDialog(row)">Editar</DropdownItem>
+                    <DropdownItem onSelected="() => this.toggleRecurringPause(row)"><t t-esc="row.paused ? 'Reanudar' : 'Pausar'"/></DropdownItem>
+                    <DropdownItem onSelected="() => this.deleteRecurring(row)" class="'text-danger'">Eliminar</DropdownItem>
+                </t>
+            </t>
+        </Dropdown>
+    </t>
+
+    <!-- Pie de una tarjeta: cambio contra el mes anterior. Parámetro: c {arrow, tone, text} -->
+    <t t-name="business_balance.KpiChange">
+        <span class="kpi-subtext"><span t-if="c.arrow" t-att-class="c.tone"><t t-esc="c.arrow"/> </span><t t-esc="c.text"/></span>
+    </t>
+
+    <t t-name="business_balance.ProfitScreen">
+        <div t-att-class="'bbl-dashboard-wrap ' + (state.theme === 'light' ? 'theme-light' : '')">
+
+            <!-- ============ BARRA LATERAL: edita el borrador, se aplica con "Aplicar" ============ -->
+            <aside t-att-class="'sidebar' + (state.showFilters ? ' open' : '')">
+                <button class="sidebar-close" t-on-click="toggleFilters" title="Cerrar filtros">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                    <span>Cerrar filtros</span>
+                </button>
+
+                <div class="sidebar-brand">
+                    <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="1" x2="12" y2="23"></line>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                    <div class="brand-text">
+                        <h2>Rentabilidad</h2>
+                        <span>Profit Hub</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>Mes</h3>
+                    <div class="preset-dates">
+                        <button t-att-class="'btn-preset ' + (draft.period === thisPeriod ? 'active' : '')"
+                                t-on-click="() => this.setDraftPeriod(thisPeriod)">Este mes</button>
+                        <button t-att-class="'btn-preset ' + (draft.period === lastPeriod ? 'active' : '')"
+                                t-on-click="() => this.setDraftPeriod(lastPeriod)">Mes anterior</button>
+                        <div class="bbl-month-nav">
+                            <button class="btn-preset" t-on-click="() => this.shiftDraftPeriod(-1)" title="Mes anterior">‹</button>
+                            <span class="bbl-month-label" t-esc="periodLabel(draft.period)"/>
+                            <button class="btn-preset" t-on-click="() => this.shiftDraftPeriod(1)"
+                                    t-att-disabled="draft.period === thisPeriod" title="Mes siguiente">›</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section" t-if="showCompanySelector">
+                    <h3>Filtros Avanzados</h3>
+                    <div class="input-group">
+                        <label>Empresa</label>
+                        <div class="multiselect" t-on-click.stop="() => {}">
+                            <button type="button" class="multiselect-toggle" t-on-click="toggleCompanyPanel">
+                                <span class="multiselect-label" t-esc="companyLabel(draft.companies)"/>
+                                <span class="multiselect-caret">▾</span>
+                            </button>
+                            <div class="multiselect-panel" t-if="state.companyPanelOpen">
+                                <input type="text" class="multiselect-search" placeholder="Buscar empresa..."
+                                       t-att-value="state.companySearch" t-on-input="onCompanySearch"/>
+                                <label class="multiselect-option multiselect-all">
+                                    <input type="checkbox" t-att-checked="draft.companies.length === 0" t-on-change="selectAllCompanies"/>
+                                    <span>Todas las empresas</span>
+                                </label>
+                                <div class="multiselect-list">
+                                    <t t-foreach="visibleCompanies" t-as="c" t-key="c.id + '|' + draft.companies.includes(c.id)">
+                                        <label class="multiselect-option">
+                                            <input type="checkbox" t-att-checked="draft.companies.includes(c.id)"
+                                                   t-on-change="() => this.toggleCompany(c.id)"/>
+                                            <span t-esc="c.name"/>
+                                        </label>
+                                    </t>
+                                    <div class="multiselect-empty" t-if="visibleCompanies.length === 0">Sin resultados</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <button class="btn btn-primary" t-on-click="applyFilters"><span>Aplicar</span></button>
+                    <button class="btn btn-secondary" t-on-click="clearFilters"><span>Limpiar</span></button>
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <header class="main-header">
+                    <div class="header-left">
+                        <button class="btn btn-secondary btn-icon-only" t-on-click="toggleTheme" t-att-title="state.theme === 'light' ? 'Modo Noche' : 'Modo Día'">
+                            <t t-if="state.theme === 'light'">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                                </svg>
+                            </t>
+                            <t t-else="">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="5"></circle>
+                                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                                </svg>
+                            </t>
+                        </button>
+                        <div class="bbl-title-block">
+                            <h1 t-esc="canSeeProfit ? 'Rentabilidad del negocio' : 'Gastos del negocio'"/>
+                            <span class="bbl-header-sub">
+                                <t t-esc="periodLabel(state.period)"/> · <t t-esc="companyLabel(state.companies)"/>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="header-right">
+                        <button class="btn btn-primary bbl-add-btn" t-on-click="() => this.openExpenseDialog()">+ Agregar gasto</button>
+                        <button class="sidebar-toggle" t-on-click="toggleFilters" title="Filtros">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="3" y1="6" x2="21" y2="6"></line>
+                                <line x1="7" y1="12" x2="17" y2="12"></line>
+                                <line x1="10" y1="18" x2="14" y2="18"></line>
+                            </svg>
+                        </button>
+                        <div class="sync-status">
+                            <span t-att-class="'status-dot ' + (state.loading ? 'anim-spin' : 'green')"></span>
+                            <span class="status-text" t-esc="state.syncTime"/>
+                        </div>
+                        <button class="btn btn-secondary btn-icon-only" t-on-click="refresh" title="Sincronizar ahora">
+                            <svg t-att-class="state.loading ? 'icon-spin-target spinning' : 'icon-spin-target'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="tab-content">
+                    <t t-set="d" t-value="state.data"/>
+
+                    <div class="glass-panel padded bbl-warning" t-if="d and d.mixed_currency">
+                        Las empresas elegidas usan monedas distintas: los totales no se pueden sumar. Elegí empresas con la misma moneda.
+                    </div>
+
+                    <!-- ============ TARJETAS ============ -->
+                    <div t-att-class="kpiGridClass" t-if="d">
+                        <div t-if="canSeeProfit" t-att-class="'kpi-card shadow-glow ' + (d.profit &lt; 0 ? 'red' : 'green')">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-meta">
+                                    <span class="kpi-title"><t t-esc="d.profit &lt; 0 ? 'Pérdida' : 'Ganancia'"/></span>
+                                    <div class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <t t-if="d.profit &lt; 0"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></t>
+                                            <t t-else=""><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></t>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div t-att-class="'kpi-value ' + (d.profit &lt; 0 ? 'bbl-loss' : 'bbl-gain')"><t t-esc="money(d.profit)"/></div>
+                                <div class="kpi-footer">
+                                    <t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('profit', 'up')"/></t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card shadow-glow blue" t-if="canSeeProfit">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-meta">
+                                    <span class="kpi-title">Ventas</span>
+                                    <div class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+                                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="kpi-value"><t t-esc="money(d.sales)"/></div>
+                                <div class="kpi-footer"><t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('sales', 'up')"/></t></div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card shadow-glow bbl-kpi-buy" t-if="canSeeProfit and d.has_purchase">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-meta">
+                                    <span class="kpi-title">Compras</span>
+                                    <div class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="kpi-value"><t t-esc="money(d.purchases)"/></div>
+                                <div class="kpi-footer"><t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('purchases')"/></t></div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card shadow-glow bbl-kpi-exp">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-meta">
+                                    <span class="kpi-title">Gastos</span>
+                                    <div class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                            <polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="kpi-value"><t t-esc="money(d.expenses)"/></div>
+                                <div class="kpi-footer">
+                                    <span class="kpi-subtext">
+                                        <t t-if="!d.expense_rows.length">Sin gastos cargados</t><t t-else=""><t t-esc="d.expense_rows.length"/> <t t-esc="d.expense_rows.length === 1 ? 'gasto' : 'gastos'"/></t><t t-if="d.pending_count"> · <t t-esc="d.pending_count"/> a confirmar</t>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card shadow-glow bbl-kpi-vat" t-if="canSeeProfit and d.show_vat">
+                            <div class="kpi-card-inner">
+                                <div class="kpi-meta">
+                                    <span class="kpi-title">IVA facturado</span>
+                                    <div class="kpi-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <line x1="19" y1="5" x2="5" y2="19"></line><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="kpi-value"><t t-esc="money(d.vat)"/></div>
+                                <div class="kpi-footer"><t t-call="business_balance.KpiChange"><t t-set="c" t-value="change('vat')"/></t></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ProfitOverview t-if="canSeeProfit" data="d" selected="state.period"
+                                    onSelectMonth.bind="goToPeriod" onAddExpense.bind="addExpense"/>
+
+                    <t t-if="d">
+                        <!-- ============ GASTOS DEL MES ============ -->
+                        <div class="glass-panel padded">
+                            <div class="section-header">
+                                <div>
+                                    <h3>Gastos del mes</h3>
+                                    <p class="section-sub">Tocá la descripción o el monto para corregirlos</p>
+                                </div>
+                                <t t-call="business_balance.InfoTip">
+                                    <t t-set="tip" t-value="'Los gastos fijos aparecen solos como A CONFIRMAR: revisá el monto y confirmalo. Un gasto anulado deja de contar pero queda en el historial.'"/>
+                                </t>
+                            </div>
+                            <div class="filter-row bbl-actions">
+                                <button class="btn btn-secondary" t-if="d.pending_count" t-on-click="confirmAll">Confirmar todos (<t t-esc="d.pending_count"/>)</button>
+                                <button class="btn btn-primary" t-on-click="() => this.openExpenseDialog()">+ Agregar gasto</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Concepto</th>
+                                            <th>Categoría</th>
+                                            <th t-if="showCompanyColumn">Empresa</th>
+                                            <th class="num">Monto</th>
+                                            <th>Estado</th>
+                                            <th class="bbl-col-menu"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-if="!d.expense_rows.length">
+                                            <td t-att-colspan="showCompanyColumn ? 7 : 6" class="text-center text-muted empty-row">
+                                                Todavía no cargaste gastos este mes.
+                                                <button class="btn btn-secondary bbl-empty-btn" t-on-click="() => this.openExpenseDialog()">Cargar el primero</button>
+                                            </td>
+                                        </tr>
+                                        <t t-foreach="d.expense_rows" t-as="e" t-key="e.id">
+                                            <tr t-att-class="e.state === 'to_confirm' ? 'bbl-row-pending' : ''">
+                                                <td class="cell-secondary"><t t-esc="formatDate(e.date)"/></td>
+                                                <td class="cell-strong cell-text">
+                                                    <input t-if="isEditing(e, 'name')" type="text" class="bbl-inline-input"
+                                                           t-model="state.editing.value" t-on-keydown="onEditKeydown" t-on-blur="commitEdit"/>
+                                                    <span t-else="" class="bbl-editable" t-on-click="() => this.startEdit(e, 'name')" title="Clic para editar">
+                                                        <t t-esc="e.name"/>
+                                                        <span t-if="e.recurring" class="bbl-rec-tag" title="Se repite todos los meses">fijo</span>
+                                                    </span>
+                                                </td>
+                                                <td class="cell-secondary"><t t-esc="e.category_name"/></td>
+                                                <td class="cell-secondary" t-if="showCompanyColumn"><t t-esc="e.company_name"/></td>
+                                                <td class="num">
+                                                    <input t-if="isEditing(e, 'amount')" type="text" inputmode="decimal" class="bbl-inline-input bbl-inline-amount"
+                                                           t-model="state.editing.value" t-on-keydown="onEditKeydown" t-on-blur="commitEdit"/>
+                                                    <span t-else="" class="bbl-editable cell-strong" t-on-click="() => this.startEdit(e, 'amount')" title="Clic para editar"><t t-esc="money(e.amount)"/></span>
+                                                </td>
+                                                <td>
+                                                    <button t-if="e.state === 'to_confirm'" class="stock-badge critico bbl-badge-btn"
+                                                            t-on-click="() => this.confirmExpenses([e.id])" title="Confirmar este monto">A confirmar ✓</button>
+                                                    <span t-else="" class="stock-badge bbl-ok">Confirmado</span>
+                                                </td>
+                                                <td class="bbl-col-menu">
+                                                    <t t-call="business_balance.RowMenu"><t t-set="row" t-value="e"/><t t-set="kind" t-value="'expense'"/></t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- ============ GASTOS FIJOS ============ -->
+                        <div class="glass-panel padded">
+                            <div class="section-header">
+                                <div>
+                                    <h3>Gastos fijos</h3>
+                                    <p class="section-sub">Se cargan solos cada mes el día elegido</p>
+                                </div>
+                                <t t-call="business_balance.InfoTip">
+                                    <t t-set="tip" t-value="'El monto sigue al último gasto que corregiste. Editar el fijo cambia el monto de los meses que vienen. Pausado: no se genera hasta reanudarlo.'"/>
+                                </t>
+                            </div>
+                            <div class="filter-row bbl-actions">
+                                <button class="btn btn-secondary" t-on-click="() => this.openRecurringDialog()">+ Nuevo fijo</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Concepto</th>
+                                            <th>Categoría</th>
+                                            <th t-if="showCompanyColumn">Empresa</th>
+                                            <th class="num">Día</th>
+                                            <th class="num">Monto</th>
+                                            <th class="num">Próximo mes</th>
+                                            <th>Estado</th>
+                                            <th class="bbl-col-menu"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-if="!d.recurrings.length">
+                                            <td t-att-colspan="showCompanyColumn ? 8 : 7" class="text-center text-muted empty-row">
+                                                Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
+                                            </td>
+                                        </tr>
+                                        <t t-foreach="d.recurrings" t-as="r" t-key="r.id">
+                                            <tr t-att-class="r.paused ? 'bbl-row-paused' : ''">
+                                                <td class="cell-strong cell-text"><t t-esc="r.name"/></td>
+                                                <td class="cell-secondary"><t t-esc="r.category_name"/></td>
+                                                <td class="cell-secondary" t-if="showCompanyColumn"><t t-esc="r.company_name"/></td>
+                                                <td class="num"><t t-esc="r.day"/></td>
+                                                <td class="num cell-strong"><t t-esc="money(r.amount)"/></td>
+                                                <td class="num cell-secondary"><t t-esc="money(r.next_amount)"/></td>
+                                                <td>
+                                                    <span t-if="r.paused" class="stock-badge bbl-muted-badge">Pausado</span>
+                                                    <span t-else="" class="stock-badge bbl-ok">Activo</span>
+                                                </td>
+                                                <td class="bbl-col-menu">
+                                                    <t t-call="business_balance.RowMenu"><t t-set="row" t-value="r"/><t t-set="kind" t-value="'recurring'"/></t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <ProfitBreakdown t-if="canSeeProfit" data="d"/>
+
+                        <p t-if="canSeeProfit" class="bbl-note">
+                            Ganancia = ventas − compras − gastos<t t-if="d.show_vat"> − IVA de lo facturado</t>. Es una estimación para
+                            decidir, no la liquidación de impuestos<t t-if="d.show_vat">: no descuenta el IVA de las compras</t>. Un mes con
+                            mucha compra puede dar pérdida aunque esa mercadería se venda después.
+                        </p>
+                    </t>
+                </div>
+            </main>
+        </div>
+    </t>
+</templates>

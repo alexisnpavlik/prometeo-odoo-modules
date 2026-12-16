@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_bbl_root"
+              name="Rentabilidad"
+              action="action_bbl_profit_screen"
+              web_icon="business_balance,static/description/icon.png"
+              groups="business_balance.group_bbl_expense"
+              sequence="100"/>
+
+    <menuitem id="menu_bbl_config" name="Configuración" parent="menu_bbl_root" sequence="90" groups="business_balance.group_bbl_user"/>
+    <menuitem id="menu_bbl_category" name="Categorías" parent="menu_bbl_config" action="action_bbl_category" sequence="10"
+              groups="business_balance.group_bbl_user"/>
+</odoo>

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_bbl_category_expense,bbl.category cargar gastos,model_bbl_category,group_bbl_expense,1,0,1,0
+access_bbl_category_user,bbl.category user,model_bbl_category,group_bbl_user,1,1,1,1
+access_bbl_expense_user,bbl.expense user,model_bbl_expense,group_bbl_expense,1,1,1,1
+access_bbl_recurring_expense,bbl.recurring cargar gastos,model_bbl_recurring,group_bbl_expense,1,1,1,0
+access_bbl_recurring_user,bbl.recurring user,model_bbl_recurring,group_bbl_user,1,1,1,1

@@ -1,0 +1,101 @@
+// Agregados de Rentabilidad sobre el CSS común de los dashboards (dashboard.css, copia de inventario).
+
+.bbl-dashboard-wrap {
+    // Mes: "Este mes" / "Mes anterior" y la navegación ‹ mes ›
+    .bbl-month-nav {
+        grid-column: span 2;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        .btn-preset { width: 36px; padding: 6px 0; font-size: 15px; line-height: 1; }
+        .btn-preset:disabled { opacity: 0.35; cursor: default; }
+    }
+    .bbl-month-label { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+
+    // Cabecera: título con el resumen de lo que se está mirando
+    .bbl-title-block { display: flex; flex-direction: column; min-width: 0; }
+    .bbl-header-sub { font-size: 12px; color: var(--text-secondary); }
+    .bbl-add-btn { white-space: nowrap; }
+
+    // Tarjetas: todas en una fila en pantallas anchas, de a dos en medianas y en el teléfono
+    .bbl-kpis-1 { --bbl-cards: 1; }
+    .bbl-kpis-3 { --bbl-cards: 3; }
+    .bbl-kpis-4 { --bbl-cards: 4; }
+    .bbl-kpis-5 { --bbl-cards: 5; }
+    .kpi-grid.bbl-kpis { grid-template-columns: repeat(var(--bbl-cards), minmax(0, 1fr)); }
+    .kpi-value.bbl-gain { color: var(--bbl-gain-ink); }
+    .kpi-value.bbl-loss { color: var(--bbl-loss-ink); }
+    // Mismo color que en los gráficos, y letra que se lea
+    .bbl-kpi-buy .kpi-icon { color: var(--bbl-buy); }
+    .bbl-kpi-exp .kpi-icon { color: var(--bbl-exp); }
+    .bbl-kpi-vat .kpi-icon { color: var(--bbl-vat); }
+    .bbl-kpis .kpi-title { font-size: 12px; }
+    .bbl-kpis .kpi-footer { font-size: 13px; }
+    .bbl-kpis .kpi-subtext { color: var(--text-secondary); }
+    .section-sub { font-size: 13px; color: var(--text-secondary); }
+
+    .bbl-warning { border-color: rgba(245, 158, 11, 0.4); color: var(--color-amber); }
+
+    // Tablas
+    .filter-row.bbl-actions { justify-content: flex-end; margin-bottom: 12px; }
+    .data-table .bbl-col-menu { width: 48px; text-align: right; }
+    .bbl-row-menu { width: 30px; height: 30px; }
+    .bbl-row-menu svg { width: 14px; height: 14px; }
+    .bbl-row-pending td { background: rgba(245, 158, 11, 0.06); }
+    .bbl-row-paused td { opacity: 0.55; }
+    .bbl-empty-btn { margin-left: 8px; padding: 5px 12px; font-size: 12px; }
+
+    .stock-badge.bbl-ok {
+        background: rgba(16, 185, 129, 0.15);
+        color: var(--color-green);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .stock-badge.bbl-muted-badge {
+        background: rgba(148, 163, 184, 0.12);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+    }
+    .bbl-badge-btn { cursor: pointer; }
+    .bbl-badge-btn:hover { filter: brightness(1.2); }
+
+    .bbl-rec-tag {
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--color-blue);
+        background: var(--color-blue-glow);
+    }
+
+    // Edición en la fila
+    .bbl-editable { cursor: pointer; border-bottom: 1px dashed transparent; }
+    .bbl-editable:hover { border-bottom-color: var(--text-muted); }
+    .bbl-inline-input {
+        width: 100%;
+        min-width: 140px;
+        padding: 4px 8px;
+        font-size: 13px;
+        color: var(--text-primary);
+        background: var(--bg-base);
+        border: 1px solid var(--color-blue);
+        border-radius: 6px;
+        outline: none;
+    }
+    .bbl-inline-input.bbl-inline-amount { max-width: 150px; text-align: right; }
+}
+
+@media (max-width: 1399px) {
+    .bbl-dashboard-wrap .kpi-grid.bbl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    // Con cantidad impar, la ganancia ocupa la primera fila entera
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card:first-child:nth-last-child(odd) { grid-column: span 2; }
+}
+
+@media (max-width: 768px) {
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card { padding: 12px; }
+    .bbl-dashboard-wrap .bbl-kpis .kpi-card:not(:first-child) .kpi-value { font-size: 18px; }
+    .bbl-dashboard-wrap .bbl-header-sub { font-size: 11px; }
+    .bbl-dashboard-wrap .filter-row.bbl-actions { justify-content: stretch; }
+    .bbl-dashboard-wrap .filter-row.bbl-actions .btn { flex: 1; }
+}

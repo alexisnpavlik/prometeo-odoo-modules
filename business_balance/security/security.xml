@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_bbl" model="ir.module.category">
+        <field name="name">Rentabilidad</field>
+        <field name="description">Ventas, compras, gastos y ganancia del negocio</field>
+        <field name="sequence">22</field>
+    </record>
+
+    <!-- Dos niveles: el segundo incluye al primero, así en el usuario se elige uno solo -->
+    <record id="group_bbl_expense" model="res.groups">
+        <field name="name">Cargar gastos</field>
+        <field name="category_id" ref="module_category_bbl"/>
+        <field name="comment">Carga y corrige gastos y gastos fijos. No ve ventas, compras ni ganancia.</field>
+    </record>
+
+    <record id="group_bbl_user" model="res.groups">
+        <field name="name">Ver rentabilidad</field>
+        <field name="category_id" ref="module_category_bbl"/>
+        <field name="implied_ids" eval="[(4, ref('group_bbl_expense'))]"/>
+        <field name="comment">Acceso completo: ganancia, ventas, compras, gastos, categorías y ajustes.</field>
+        <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+    </record>
+
+    <record id="bbl_category_company_rule" model="ir.rule">
+        <field name="name">bbl.category: multi-compañía</field>
+        <field name="model_id" ref="model_bbl_category"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="bbl_expense_company_rule" model="ir.rule">
+        <field name="name">bbl.expense: multi-compañía</field>
+        <field name="model_id" ref="model_bbl_expense"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="bbl_recurring_company_rule" model="ir.rule">
+        <field name="name">bbl.recurring: multi-compañía</field>
+        <field name="model_id" ref="model_bbl_recurring"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+</odoo>

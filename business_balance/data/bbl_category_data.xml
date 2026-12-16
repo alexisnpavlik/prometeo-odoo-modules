@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="bbl_category_rent" model="bbl.category">
+        <field name="name">Alquiler</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="bbl_category_salary" model="bbl.category">
+        <field name="name">Sueldos</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="bbl_category_services" model="bbl.category">
+        <field name="name">Servicios</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="bbl_category_taxes" model="bbl.category">
+        <field name="name">Impuestos</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="bbl_category_other_expense" model="bbl.category">
+        <field name="name">Otros gastos</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>
