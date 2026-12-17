@@ -67,7 +67,12 @@
 
     .bbl-row-pending td { background: rgba(245, 158, 11, 0.06); }
     .bbl-row-paused td { opacity: 0.55; }
-    .bbl-empty-btn { margin-left: 8px; padding: 5px 12px; font-size: 12px; }
+    .bbl-empty {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+        padding: 24px 16px; text-align: center; color: var(--text-secondary);
+        border: 1px dashed var(--bbl-line); border-radius: 12px;
+    }
+    .bbl-empty-btn { padding: 5px 12px; font-size: 12px; }
 
     .stock-badge.bbl-ok {
         background: rgba(16, 185, 129, 0.15);

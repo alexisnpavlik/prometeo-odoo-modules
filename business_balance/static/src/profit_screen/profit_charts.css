@@ -117,8 +117,11 @@
 @container bbl-flow (max-width: 480px) {
     .bbl-dashboard-wrap .bbl-chart { padding-left: 0; }
     .bbl-dashboard-wrap .bbl-axis > span { left: 0; }
+    /* Sin lugar para el detalle flotante: el mes tocado muestra su detalle abajo */
     .bbl-dashboard-wrap .bbl-axis b,
-    .bbl-dashboard-wrap .bbl-month .bbl-tip { display: none; }
+    .bbl-dashboard-wrap .bbl-month .bbl-tip,
+    .bbl-dashboard-wrap .bbl-month:hover .bbl-tip,
+    .bbl-dashboard-wrap .bbl-month:focus-visible .bbl-tip { display: none; }
     .bbl-dashboard-wrap .bbl-months { gap: 2px; }
     .bbl-dashboard-wrap .bbl-month { padding-left: 0; padding-right: 0; }
     .bbl-dashboard-wrap .bbl-month-name,
