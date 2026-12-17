@@ -297,7 +297,11 @@
                                 <button class="btn btn-secondary" t-if="d.pending_count" t-on-click="confirmAll">Confirmar todos (<t t-esc="d.pending_count"/>)</button>
                                 <button class="btn btn-primary" t-on-click="() => this.openExpenseDialog()">+ Agregar gasto</button>
                             </div>
-                            <div class="table-responsive">
+                            <div t-if="!d.expense_rows.length" class="bbl-empty">
+                                Todavía no cargaste gastos este mes.
+                                <button class="btn btn-secondary bbl-empty-btn" t-on-click="() => this.openExpenseDialog()">Cargar el primero</button>
+                            </div>
+                            <div t-else="" class="table-responsive">
                                 <table class="data-table">
                                     <thead>
                                         <tr>
@@ -312,12 +316,6 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr t-if="!d.expense_rows.length">
-                                            <td t-att-colspan="showCompanyColumn ? 8 : 7" class="text-center text-muted empty-row">
-                                                Todavía no cargaste gastos este mes.
-                                                <button class="btn btn-secondary bbl-empty-btn" t-on-click="() => this.openExpenseDialog()">Cargar el primero</button>
-                                            </td>
-                                        </tr>
                                         <t t-foreach="d.expense_rows" t-as="e" t-key="e.id">
                                             <tr t-att-class="e.state === 'to_confirm' ? 'bbl-row-pending' : ''">
                                                 <td class="cell-secondary"><t t-esc="formatDate(e.date)"/></td>
@@ -366,7 +364,10 @@
                             <div class="filter-row bbl-actions">
                                 <button class="btn btn-secondary" t-on-click="() => this.openRecurringDialog()">+ Nuevo fijo</button>
                             </div>
-                            <div class="table-responsive">
+                            <div t-if="!d.recurrings.length" class="bbl-empty">
+                                Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
+                            </div>
+                            <div t-else="" class="table-responsive">
                                 <table class="data-table">
                                     <thead>
                                         <tr>
@@ -382,11 +383,6 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr t-if="!d.recurrings.length">
-                                            <td t-att-colspan="showCompanyColumn ? 9 : 8" class="text-center text-muted empty-row">
-                                                Sin gastos fijos. Al cargar un gasto podés marcar "Se repite todos los meses".
-                                            </td>
-                                        </tr>
                                         <t t-foreach="d.recurrings" t-as="r" t-key="r.id">
                                             <tr t-att-class="r.paused ? 'bbl-row-paused' : ''">
                                                 <td class="cell-strong cell-text"><t t-esc="r.name"/></td>
