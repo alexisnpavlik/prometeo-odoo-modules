@@ -30,7 +30,7 @@ BUYER = COMMON + [
     "stock_branch_transfer.group_branch_transfer_manager",
     "inventory_dashboard_metrics.group_inventory_metrics_user",
     "pricelist_management_metrics.group_pricelist_metrics_user",
-    "prometeo_ai_agent.group_user",
+    "prometeo_ai_agent.group_admin",
 ]
 
 SUPERVISOR = BUYER + [
@@ -48,7 +48,6 @@ ADMINISTRATION = SUPERVISOR + [
     "business_balance.group_bbl_user",
     "hr.group_hr_manager",
     "pos_sales_advisor.group_pos_advisor_metrics",
-    "prometeo_ai_agent.group_admin",
     "purchase.group_purchase_manager",
     "sales_team.group_sale_manager",
     "spreadsheet_dashboard.group_dashboard_manager",
