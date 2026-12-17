@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_job_role" model="ir.ui.view">
+        <field name="name">res.users.form.job.role</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='access_rights']/*[1]" position="before">
+                <group string="Puesto" name="job_role" invisible="share">
+                    <field name="job_role_id" options="{'no_create': True}" placeholder="Permisos a mano"/>
+                    <field name="job_extra_group_ids" widget="many2many_tags" options="{'no_create': True}"
+                           invisible="not job_role_id"/>
+                    <field name="job_role_diff_html" string="Con este puesto" invisible="not job_role_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_tree_job_role" model="ir.ui.view">
+        <field name="name">res.users.list.job.role</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_tree"/>
+        <field name="arch" type="xml">
+            <field name="login" position="after">
+                <field name="job_role_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Usuario nuevo: arranca como Cajero y no con los permisos de Administrador de la plantilla de Odoo. -->
+    <record id="base.action_res_users" model="ir.actions.act_window">
+        <field name="context" eval="str({'search_default_filter_no_share': 1, 'show_user_group_warning': True, 'default_job_role_id': ref('user_job_roles.role_cashier')})"/>
+    </record>
+</odoo>

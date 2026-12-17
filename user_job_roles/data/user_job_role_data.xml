@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los permisos los carga post_init_hook (roles.py): dependen de qué módulos haya. -->
+<odoo noupdate="1">
+    <record id="role_owner" model="user.job.role">
+        <field name="name">Owner</field>
+        <field name="sequence">1</field>
+        <field name="description">Acceso a todo, incluidos Ajustes y usuarios.</field>
+    </record>
+    <record id="role_administration" model="user.job.role">
+        <field name="name">Administración</field>
+        <field name="sequence">2</field>
+        <field name="description">Todo menos Ajustes: contabilidad, facturación, métricas, rentabilidad, productos, compras, promociones y traslados. Solo en las sucursales que tiene asignadas.</field>
+    </record>
+    <record id="role_supervisor" model="user.job.role">
+        <field name="name">Supervisor</field>
+        <field name="sequence">3</field>
+        <field name="description">Lo de Compras / Rubro, más el control de sus sucursales: cajas, métricas gerenciales, auditoría de cajeros y cuenta corriente.</field>
+    </record>
+    <record id="role_buyer" model="user.job.role">
+        <field name="name">Compras / Rubro</field>
+        <field name="sequence">4</field>
+        <field name="description">Productos, compras, promociones y traslados.</field>
+    </record>
+    <record id="role_cashier" model="user.job.role">
+        <field name="name">Cajero</field>
+        <field name="sequence">5</field>
+        <field name="description">Vende y hace traslados. No toca productos, precios ni stock. Es también el puesto de los encargados.</field>
+    </record>
+</odoo>
