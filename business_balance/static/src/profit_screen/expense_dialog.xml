@@ -41,6 +41,9 @@
                     </select>
                     <input type="text" class="form-control mt-2" placeholder="Nombre de la categoría nueva"
                            t-if="state.categoryId === NEW_CATEGORY" t-model="state.newCategory"/>
+                    <div class="form-text" t-if="willHide">
+                        Categoría reservada: después de guardar no vas a poder ver ni cambiar el monto. Revisalo antes.
+                    </div>
                     <div class="text-danger small" t-if="state.errors.category"><t t-esc="state.errors.category"/></div>
                 </div>
                 <div class="mb-3" t-if="props.showCompany">

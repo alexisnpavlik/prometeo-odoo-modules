@@ -19,6 +19,7 @@ export class ExpenseDialog extends Component {
         isNew: Boolean,
         values: Object,
         categories: Array,
+        canSeeRestricted: Boolean,
         companies: Array,
         showCompany: Boolean,
         onSave: Function,
@@ -44,6 +45,18 @@ export class ExpenseDialog extends Component {
 
     get isExpense() {
         return this.props.mode === "expense";
+    }
+
+    /** Eligió una categoría reservada y no va a poder ver el monto después: se avisa antes de guardar. */
+    get willHide() {
+        if (this.props.canSeeRestricted) {
+            return false;
+        }
+        if (this.state.categoryId === NEW_CATEGORY) {
+            return /sueldo|salario/i.test(this.state.newCategory); // misma regla que bbl.category.create
+        }
+        const category = this.props.categories.find((c) => String(c.id) === this.state.categoryId);
+        return Boolean(category && category.restricted);
     }
 
     /** Valida y devuelve los valores limpios, o null si hay errores (quedan en state.errors). */

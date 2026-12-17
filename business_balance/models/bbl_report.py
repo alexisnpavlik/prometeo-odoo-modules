@@ -216,7 +216,7 @@ class BblReport(models.AbstractModel):
 
     @api.model
     def _bbl_open_month(self, date_from, company_ids, today):
-        """Al abrir el mes actual genera los gastos fijos que falten. Devuelve los datos comunes a todo usuario."""
+        """Al abrir el mes actual genera los gastos fijos que falten. Devuelve los datos comunes a las dos apps."""
         in_progress = date_from == today.replace(day=1)
         if in_progress:
             self.env["bbl.recurring"]._bbl_generate(today=today, company_ids=company_ids)
@@ -225,15 +225,6 @@ class BblReport(models.AbstractModel):
             "in_progress": in_progress,
             "mixed_currency": len(self.env["res.company"].sudo().browse(company_ids).currency_id) > 1,
         }
-
-    @api.model
-    def _bbl_get_expenses_month(self, period, company_ids, today=None):
-        """Mes para quien solo carga gastos: su total, sin ventas, compras, IVA ni ganancia."""
-        today = today or fields.Date.context_today(self)
-        date_from, date_to = self._bbl_month_range(period)
-        result = self._bbl_open_month(date_from, company_ids, today)
-        result["expenses"] = sum(self._bbl_expenses(date_from, date_to, company_ids).values())
-        return result
 
     @api.model
     def _bbl_get_month(self, period, company_ids, today=None):

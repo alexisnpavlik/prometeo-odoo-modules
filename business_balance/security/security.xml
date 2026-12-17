@@ -6,11 +6,12 @@
         <field name="sequence">22</field>
     </record>
 
-    <!-- Dos niveles: el segundo incluye al primero, así en el usuario se elige uno solo -->
+    <!-- Dos niveles: el segundo incluye al primero, así en el usuario se elige uno solo.
+         El primero abre la app Gastos; el segundo, además, la app Rentabilidad. -->
     <record id="group_bbl_expense" model="res.groups">
         <field name="name">Cargar gastos</field>
         <field name="category_id" ref="module_category_bbl"/>
-        <field name="comment">Carga y corrige gastos y gastos fijos. No ve ventas, compras ni ganancia.</field>
+        <field name="comment">Carga y corrige gastos y gastos fijos. No ve ventas, compras, ganancia ni el monto de los sueldos.</field>
     </record>
 
     <record id="group_bbl_user" model="res.groups">
@@ -48,5 +49,37 @@
         <field name="model_id" ref="model_bbl_recurring"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
+    </record>
+
+    <!-- Sueldos y demás categorías reservadas: quien solo carga gastos puede cargarlos
+         (perm_create apagado = la regla no frena el alta) pero no leerlos ni cambiarlos. -->
+    <record id="bbl_expense_restricted_rule" model="ir.rule">
+        <field name="name">bbl.expense: sin categorías reservadas</field>
+        <field name="model_id" ref="model_bbl_expense"/>
+        <field name="domain_force">[('category_id.restricted', '!=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_bbl_expense'))]"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <record id="bbl_expense_all_rule" model="ir.rule">
+        <field name="name">bbl.expense: todas las categorías</field>
+        <field name="model_id" ref="model_bbl_expense"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_bbl_user'))]"/>
+    </record>
+
+    <record id="bbl_recurring_restricted_rule" model="ir.rule">
+        <field name="name">bbl.recurring: sin categorías reservadas</field>
+        <field name="model_id" ref="model_bbl_recurring"/>
+        <field name="domain_force">[('category_id.restricted', '!=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_bbl_expense'))]"/>
+        <field name="perm_create" eval="False"/>
+    </record>
+
+    <record id="bbl_recurring_all_rule" model="ir.rule">
+        <field name="name">bbl.recurring: todas las categorías</field>
+        <field name="model_id" ref="model_bbl_recurring"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_bbl_user'))]"/>
     </record>
 </odoo>

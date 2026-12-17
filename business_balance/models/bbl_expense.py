@@ -44,8 +44,10 @@ class BblExpense(models.Model):
         """Crea un gasto confirmado; con `make_recurring` crea también su gasto fijo.
 
         El gasto cargado ocupa el mes del fijo, así la generación automática no lo duplica.
+        Se crea con los permisos del usuario; el sudo es para después, porque quien solo carga
+        gastos puede cargar un sueldo pero no volver a leerlo.
         """
-        expense = self.create(dict(vals, state="confirmed"))
+        expense = self.create(dict(vals, state="confirmed")).sudo()
         if make_recurring:
             recurring = self.env["bbl.recurring"].create({
                 "name": expense.name,
