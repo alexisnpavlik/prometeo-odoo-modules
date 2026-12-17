@@ -5,7 +5,7 @@
     <menuitem id="menu_promotions_root"
               name="Promociones"
               action="action_promotion_packs"
-              groups="product.group_product_pricelist"
+              groups="-product.group_product_pricelist,pos_promotions.group_promotion_user"
               web_icon="pos_promotions,static/description/icon.png"
               sequence="25"/>
 </odoo>

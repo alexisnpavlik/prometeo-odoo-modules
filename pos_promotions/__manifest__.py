@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Promociones",
-    "version": "18.0.2.6.1",
+    "version": "18.0.2.7.0",
     "category": "Sales/Point Of Sale",
     "summary": "App Promociones: uno o varios productos juntos a un precio",
     "description": """
@@ -22,6 +22,9 @@
         promoción de un producto, no una regla de la lista. Las líneas con
         promoción muestran la etiqueta y el precio de la lista tachado.
 
+        Permisos en la ficha del usuario, sección Promociones: Ver promociones o
+        Administrador (crea, edita y borra).
+
         Desde 18.0.2.0.0 ya no gestiona reglas de listas de precios (la vieja
         pestaña Precios): las reglas que existan son reglas normales de Odoo.
         Reemplaza al módulo pos_promotion_badge.
@@ -32,6 +35,7 @@
     "license": "LGPL-3",
     "depends": ["point_of_sale"],
     "data": [
+        "security/security.xml",
         "security/ir.model.access.csv",
         "data/promotion_branch_data.xml",
         "views/promotion_pack_views.xml",
