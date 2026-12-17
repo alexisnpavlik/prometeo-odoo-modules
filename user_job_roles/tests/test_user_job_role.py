@@ -100,6 +100,24 @@ class TestUserJobRole(TransactionCase):
         other.with_user(admin).write({"job_role_id": self.low.id})
         self.assertNotIn(system, other.groups_id)
 
+    def test_module_installed_later(self):
+        param = self.env["ir.config_parameter"]
+        supervisor = self.env.ref("user_job_roles.role_supervisor")
+        self.user.job_role_id = supervisor
+        param.set_param("user_job_roles.pending_groups", "role_supervisor:ujr_mod.group_late,role_buyer:ujr_mod.group_never")
+        self.env["user.job.role"]._register_hook()
+        self.assertNotIn(self.other_group, supervisor.group_ids)
+        self.env["ir.model.data"].create({
+            "module": "ujr_mod", "name": "group_late", "model": "res.groups", "res_id": self.other_group.id})
+        self.env["user.job.role"]._register_hook()
+        self.assertIn(self.other_group, supervisor.group_ids)
+        self.assertIn(self.other_group, self.user.groups_id)
+        # Si después se saca a mano, no vuelve.
+        supervisor.group_ids -= self.other_group
+        self.env["user.job.role"]._register_hook()
+        self.assertNotIn(self.other_group, supervisor.group_ids)
+        self.assertEqual(param.get_param("user_job_roles.pending_groups"), "role_buyer:ujr_mod.group_never")
+
     def test_security(self):
         self.user.job_role_id = self.low
         with self.assertRaises(UserError):

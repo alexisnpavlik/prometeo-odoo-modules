@@ -3,6 +3,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from ..roles import PENDING_PARAM, add_groups
+
 
 class UserJobRole(models.Model):
     _name = "user.job.role"
@@ -33,6 +35,15 @@ class UserJobRole(models.Model):
         if "group_ids" in vals:
             self.with_context(active_test=False).user_ids._apply_job_role()
         return res
+
+    def _register_hook(self):
+        """Al instalar después un módulo previsto en los puestos, se suma su permiso."""
+        super()._register_hook()
+        env = self.sudo().env
+        pending = env["ir.config_parameter"].get_param(PENDING_PARAM)
+        entries = pending.split(",") if pending else []
+        if any(env.ref(entry.split(":")[1], raise_if_not_found=False) for entry in entries):
+            add_groups(env, entries)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_used(self):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Permisos de fábrica de cada puesto. Solo se usan al instalar: después manda la pantalla Puestos."""
+"""Permisos de fábrica de cada puesto. Se cargan una sola vez: después manda la pantalla Puestos."""
 
 import logging
 
@@ -37,6 +37,7 @@ SUPERVISOR = BUYER + [
     "point_of_sale.group_pos_manager",
     "checking_account_withdrawals.group_cc_manager",
     "pos_deletion_reason_log.group_pos_deletion_audit",
+    "pos_cash_metrics.group_pos_cash_metrics_user",
     "pos_management_metrics.group_pos_metrics_user",
 ]
 
@@ -64,14 +65,27 @@ ROLE_GROUPS = {
 }
 
 
+PENDING_PARAM = "user_job_roles.pending_groups"
+
+
 def post_init_hook(env):
-    """Carga los permisos de cada puesto; los de módulos no instalados se saltean."""
-    for name, xmlids in ROLE_GROUPS.items():
-        groups = env["res.groups"]
-        for xmlid in xmlids:
-            group = env.ref(xmlid, raise_if_not_found=False)
-            if group:
-                groups |= group
-            else:
-                _logger.info("user_job_roles: %s no está instalado, %s queda sin ese permiso", xmlid, name)
-        env.ref(f"user_job_roles.{name}").group_ids = groups
+    """Carga los permisos de cada puesto; los de módulos no instalados quedan pendientes."""
+    add_groups(env, [f"{role}:{xmlid}" for role, xmlids in ROLE_GROUPS.items() for xmlid in xmlids])
+
+
+def add_groups(env, entries):
+    """Suma a cada puesto los permisos que ya existen ("puesto:xmlid") y guarda los que faltan."""
+    found, pending = {}, []
+    for entry in entries:
+        role_name, xmlid = entry.split(":")
+        role = env.ref(f"user_job_roles.{role_name}", raise_if_not_found=False)
+        group = env.ref(xmlid, raise_if_not_found=False)
+        if not group:
+            pending.append(entry)
+        elif role:
+            found[role] = found.get(role, env["res.groups"]) | group
+    for role, groups in found.items():
+        role.group_ids |= groups
+        _logger.info("user_job_roles: %s recibe %s", role.name, groups.mapped("full_name"))
+    if found or not env["ir.config_parameter"].get_param(PENDING_PARAM):
+        env["ir.config_parameter"].set_param(PENDING_PARAM, ",".join(pending))
