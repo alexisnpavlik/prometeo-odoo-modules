@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_promotions" model="ir.module.category">
+        <field name="name">Promociones</field>
+        <field name="description">Quién ve y quién edita las promociones</field>
+        <field name="sequence">23</field>
+    </record>
+
+    <!-- Dos niveles: el segundo incluye al primero, así en el usuario se elige uno solo -->
+    <record id="group_promotion_user" model="res.groups">
+        <field name="name">Ver promociones</field>
+        <field name="category_id" ref="module_category_promotions"/>
+        <field name="comment">Abre la app Promociones y consulta. No crea, edita ni borra.</field>
+    </record>
+
+    <!-- Una promoción es un producto: para guardarla hace falta Creación de productos. -->
+    <record id="group_promotion_manager" model="res.groups">
+        <field name="name">Administrador</field>
+        <field name="category_id" ref="module_category_promotions"/>
+        <field name="implied_ids" eval="[(4, ref('group_promotion_user')), (4, ref('product.group_product_manager'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Crea, edita, archiva y borra promociones. Incluye Creación de productos.</field>
+    </record>
+
+    <!-- Nivel por defecto y mínimo: todo usuario interno ve promociones. -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_promotion_user'))]"/>
+    </record>
+</odoo>

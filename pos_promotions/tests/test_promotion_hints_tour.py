@@ -13,6 +13,7 @@ class TestPromotionHintsTour(TestPointOfSaleHttpCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.env.user.groups_id += cls.env.ref("pos_promotions.group_promotion_manager")
         values = {"available_in_pos": True, "sale_ok": True, "taxes_id": [(5, 0, 0)]}
         Product = cls.env["product.product"]
         vaso = Product.create({**values, "name": "PH Vaso", "list_price": 900, "default_code": "123"})

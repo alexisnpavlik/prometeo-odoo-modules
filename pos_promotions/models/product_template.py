@@ -5,9 +5,12 @@ from datetime import date
 from markupsafe import escape
 
 from odoo import Command, _, api, fields, models, tools
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tools.misc import format_date
 
+# Lo que define una promoción, además de los campos promotion_*. El resto del producto
+# (costo, cuentas...) lo siguen escribiendo otros procesos sin el permiso de Promociones.
+PROMOTION_PRODUCT_FIELDS = {"is_promotion_pack", "name", "list_price", "active", "available_in_pos", "company_id"}
 
 
 class ProductTemplate(models.Model):
@@ -118,6 +121,40 @@ class ProductTemplate(models.Model):
         action["display_name"] = _("Promociones de %s", self.display_name)
         return action
 
+    def _promotion_check_manager(self, force=False):
+        """Solo Promociones / Administrador crea, edita o borra promociones. force: el producto
+        se está convirtiendo en promoción."""
+        if self.env.su or not (force or any(template.sudo().is_promotion_pack for template in self)):
+            return
+        if not self.env.user.has_group("pos_promotions.group_promotion_manager"):
+            raise AccessError(_(
+                "No tenés permiso para modificar promociones. Pedí el nivel Administrador en la "
+                "sección Promociones de tu usuario."
+            ))
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_promotion_manager(self):
+        """Borrar una promoción también pide Administrador."""
+        self._promotion_check_manager()
+
+    @api.model
+    def _get_view_cache_key(self, view_id=None, view_type="form", **options):
+        """Las vistas de Promociones cambian según el permiso: no comparten caché."""
+        key = super()._get_view_cache_key(view_id, view_type, **options)
+        return key + (self.env.user.has_group("pos_promotions.group_promotion_manager"),)
+
+    @api.model
+    def _get_view(self, view_id=None, view_type="form", **options):
+        """Sin Administrador, la lista y el formulario de Promociones son de solo lectura."""
+        arch, view = super()._get_view(view_id, view_type, **options)
+        own_views = self.env.ref("pos_promotions.promotion_pack_list") | self.env.ref("pos_promotions.promotion_pack_form")
+        if view in own_views and not self.env.user.has_group("pos_promotions.group_promotion_manager"):
+            for name in ("create", "edit", "delete", "duplicate"):
+                arch.set(name, "0")
+            for node in arch.iter("field"):
+                node.set("readonly", "1")
+        return arch, view
+
     @api.model
     def _promotion_allowed_companies(self):
         """Sucursales que puede usar una promoción: todas las empresas."""
@@ -161,7 +198,9 @@ class ProductTemplate(models.Model):
         for template in self:
             hidden = template.sudo().promotion_company_ids - own
             chosen = template.promotion_company_visible_ids.sudo().company_id & own
-            template.promotion_company_ids = [Command.set((hidden | chosen).ids)]
+            # sudo: sin él, Odoo compara contra las sucursales activas en el selector y las
+            # otras que se sacaron quedarían guardadas.
+            template.sudo().promotion_company_ids = [Command.set((hidden | chosen).ids)]
 
     @api.model
     def default_get(self, fields_list):
@@ -251,7 +290,9 @@ class ProductTemplate(models.Model):
         for template in self:
             lines = template.promotion_pack_line_ids.filtered("product_id")
             rows, rule_count = [], 0
-            for company in template.promotion_company_ids.sudo():
+            # sudo antes de leer: la lectura sin sudo trae solo las empresas activas en el
+            # selector y queda en caché, también para el campo Sucursales.
+            for company in template.sudo().promotion_company_ids:
                 for pricelist in configs.filtered(lambda c: c.company_id == company).pricelist_id:
                     regular, ruled = 0.0, []
                     for line in lines:
@@ -346,8 +387,16 @@ class ProductTemplate(models.Model):
 
     def write(self, vals):
         """Mismo criterio que los onchange para escrituras que no pasan por el formulario."""
+        if any(name in PROMOTION_PRODUCT_FIELDS or name.startswith("promotion_") for name in vals):
+            self._promotion_check_manager(force=bool(vals.get("is_promotion_pack")))
         if "promotion_use_dates" in vals and not vals["promotion_use_dates"]:
             vals = dict(vals, promotion_date_start=False, promotion_date_end=False)
+        if "active" in vals and not self.env.su and self and all(self.mapped("is_promotion_pack")):
+            # Archivar un producto lee sus reglas de reposición (permiso de Inventario). Una
+            # promoción no tiene stock: alcanza con el permiso de Promociones, ya comprobado.
+            self.check_access("write")
+            vals = dict(vals)
+            super(ProductTemplate, self.sudo()).write({"active": vals.pop("active")})
         res = super().write(vals)
         if "promotion_pack_line_ids" in vals:
             self._promotion_merge_pack_lines()
@@ -441,6 +490,7 @@ class ProductTemplate(models.Model):
                         Command.set(self._promotion_default_companies(company or None).ids)
                     ]
         templates = super().create(vals_list)
+        templates._promotion_check_manager()
         templates._promotion_merge_pack_lines()
         templates._promotion_sync_percent_price()
         return templates
