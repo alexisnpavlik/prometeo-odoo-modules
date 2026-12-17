@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Rentabilidad",
-    "version": "18.0.2.5.0",
+    "version": "18.0.2.6.0",
     "category": "Accounting",
     "summary": "Rentabilidad del negocio: ventas, compras y gastos en una pantalla",
     "description": """
@@ -9,8 +9,9 @@
         Ganancia = Ventas (POS y facturas) - Compras confirmadas - Gastos - IVA de lo
         facturado (solo Responsables Inscriptos).
 
-        Los gastos se cargan y editan en la misma pantalla; los gastos fijos
-        (alquiler, sueldos, servicios) se generan solos cada mes.
+        Trae dos apps: Gastos, para cargarlos y corregirlos, y Rentabilidad, para ver el
+        resultado. Los gastos fijos (alquiler, sueldos, servicios) se generan solos cada mes.
+        Los sueldos los ven solo los usuarios con permiso de ver la rentabilidad.
 
         No genera asientos contables ni toca la contabilidad fiscal.
     """,

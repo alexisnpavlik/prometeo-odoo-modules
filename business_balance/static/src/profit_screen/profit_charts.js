@@ -53,7 +53,7 @@ class ProfitBlock extends Component {
 /** Lo que entró y salió mes a mes, y en qué se va cada $ 100 vendidos. */
 export class ProfitOverview extends ProfitBlock {
     static template = "business_balance.ProfitOverview";
-    static props = { data: Object, selected: String, onSelectMonth: Function, onAddExpense: Function };
+    static props = { data: Object, selected: String, onSelectMonth: Function };
 
     /** Título que responde cómo fue el mes, partido para pintar solo el dato. */
     get flowTitle() {

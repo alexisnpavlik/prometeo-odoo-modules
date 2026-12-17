@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- App para ver. El "-grupo" lo saca en las bases donde el menú era también para cargar gastos:
+         sin eso, un upgrade solo agrega grupos. -->
     <menuitem id="menu_bbl_root"
               name="Rentabilidad"
               action="action_bbl_profit_screen"
               web_icon="business_balance,static/description/icon.png"
-              groups="business_balance.group_bbl_expense"
+              groups="-business_balance.group_bbl_expense,business_balance.group_bbl_user"
               sequence="100"/>
 
-    <menuitem id="menu_bbl_config" name="Configuración" parent="menu_bbl_root" sequence="90" groups="business_balance.group_bbl_user"/>
+    <!-- App para cargar -->
+    <menuitem id="menu_bbl_expenses_root"
+              name="Gastos"
+              action="action_bbl_expenses_screen"
+              web_icon="business_balance,static/description/icon_expenses.png"
+              groups="business_balance.group_bbl_expense"
+              sequence="101"/>
+
+    <menuitem id="menu_bbl_config" name="Configuración" parent="menu_bbl_expenses_root" sequence="90" groups="business_balance.group_bbl_user"/>
     <menuitem id="menu_bbl_category" name="Categorías" parent="menu_bbl_config" action="action_bbl_category" sequence="10"
               groups="business_balance.group_bbl_user"/>
 </odoo>

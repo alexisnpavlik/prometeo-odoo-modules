@@ -56,7 +56,8 @@
         border-radius: 6px;
         cursor: pointer;
     }
-    .bbl-author:hover { color: var(--text-primary); background: var(--bbl-track); }
+    .bbl-author-plain { cursor: default; }
+    button.bbl-author:hover { color: var(--text-primary); background: var(--bbl-track); }
     .bbl-author:focus-visible { outline: 2px solid var(--color-blue); }
     /* El nombre se recorta antes que la fecha: la columna no puede sacar el menú de la vista. */
     .bbl-author-line { display: flex; gap: 4px; max-width: 170px; white-space: nowrap; }
@@ -96,6 +97,16 @@
         text-transform: uppercase;
         color: var(--color-blue);
         background: var(--color-blue-glow);
+    }
+
+    // Monto de un sueldo, para quien solo carga gastos
+    .bbl-hidden {
+        padding: 2px 8px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        border: 1px dashed var(--border-color);
     }
 
     // Edición en la fila

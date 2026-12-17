@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="business_balance.ExpensesScreen">
+        <div t-att-class="'bbl-dashboard-wrap ' + (state.theme === 'light' ? 'theme-light' : '')">
+            <t t-call="business_balance.Sidebar"><t t-set="appName" t-value="'Gastos'"/><t t-set="appTagline" t-value="'Carga de gastos'"/></t>
+
+            <main class="main-content">
+                <t t-call="business_balance.Header"><t t-set="title" t-value="'Gastos del negocio'"/></t>
+
+                <div class="tab-content">
+                    <t t-set="d" t-value="state.data"/>
+                    <t t-call="business_balance.MixedCurrency"/>
+
+                    <t t-if="d">
+                        <div class="kpi-grid bbl-kpis bbl-kpis-1"><t t-call="business_balance.ExpenseCard"/></div>
+                        <t t-call="business_balance.ExpenseTables"/>
+                    </t>
+                </div>
+            </main>
+        </div>
+    </t>
+</templates>

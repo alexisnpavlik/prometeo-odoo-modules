@@ -16,7 +16,7 @@ PROFIT_KEYS = {
 
 @tagged("post_install", "-at_install")
 class TestBblAccess(BblCommon):
-    """Dos niveles: cargar gastos (sin ver ventas ni ganancia) y ver la rentabilidad."""
+    """Dos apps: Gastos (cargar, sin ventas ni ganancia) y Rentabilidad (solo para quien puede verla)."""
 
     @classmethod
     def setUpClass(cls):
@@ -28,21 +28,29 @@ class TestBblAccess(BblCommon):
         )
 
     def _month(self, user, period="2026-11-01"):
-        """Respuesta de la pantalla para `user`."""
+        """Respuesta de la app Rentabilidad para `user`."""
         return self.ctrl._bbl_month(self.env(user=user), period, "all")
 
-    def test_loader_month_has_no_profit_data(self):
+    def _expenses(self, user, period="2026-11-01"):
+        """Respuesta de la app Gastos para `user`."""
+        return self.ctrl._bbl_expenses_screen(self.env(user=user), period, "all")
+
+    def test_loader_cannot_open_profit(self):
+        with self.assertRaises(AccessError):
+            self._month(self.loader)
+
+    def test_expenses_app_has_no_profit_data(self):
+        """Tampoco para quien ve la rentabilidad: la app Gastos es solo para cargar."""
         self._pos_order(1210, 210, "2026-11-10 15:00:00")
         self._expense(300)
-        data = self._month(self.loader)
-        self.assertFalse(data["can_see_profit"])
-        self.assertFalse(PROFIT_KEYS & set(data))
-        self.assertEqual((data["expenses"], len(data["expense_rows"])), (300, 1))
+        for user in (self.loader, self.bbl_user):
+            data = self._expenses(user)
+            self.assertFalse(PROFIT_KEYS & set(data))
+            self.assertEqual((data["expenses"], len(data["expense_rows"])), (300, 1))
 
     def test_full_user_sees_profit(self):
         self._pos_order(1210, 210, "2026-11-10 15:00:00")
         data = self._month(self.bbl_user)
-        self.assertTrue(data["can_see_profit"])
         self.assertTrue(PROFIT_KEYS <= set(data))
         self.assertEqual(data["sales"], 1210)
 
@@ -55,7 +63,7 @@ class TestBblAccess(BblCommon):
             "name": "Alquiler", "amount": 900, "category_id": self.cat_rent.id, "company_id": self.company.id,
         })
         with patch.object(fields.Date, "context_today", lambda *args, **kwargs: date(2026, 12, 2)):
-            data = self._month(self.loader, "2026-12-01")
+            data = self._expenses(self.loader, "2026-12-01")
         self.assertEqual((data["expenses"], data["pending_count"]), (900, 1))
 
     def test_loader_writes_expenses(self):
@@ -76,13 +84,15 @@ class TestBblAccess(BblCommon):
             self.cat_rent.with_user(self.loader).name = "Otro"
 
     def test_menus_by_level(self):
-        root = self.env.ref("business_balance.menu_bbl_root")
+        """El que carga ve solo Gastos; el que ve la rentabilidad, las dos apps y las categorías."""
+        profit = self.env.ref("business_balance.menu_bbl_root")
+        expenses = self.env.ref("business_balance.menu_bbl_expenses_root")
         categories = self.env.ref("business_balance.menu_bbl_category")
         loader_menus = self.env["ir.ui.menu"].with_user(self.loader)._visible_menu_ids()
         full_menus = self.env["ir.ui.menu"].with_user(self.bbl_user)._visible_menu_ids()
-        self.assertIn(root.id, loader_menus)
-        self.assertNotIn(categories.id, loader_menus)
-        self.assertIn(categories.id, full_menus)
+        self.assertIn(expenses.id, loader_menus)
+        self.assertFalse({profit.id, categories.id} & set(loader_menus))
+        self.assertTrue({profit.id, expenses.id, categories.id} <= set(full_menus))
 
     def test_filters_for_loader(self):
         self.assertEqual(len(self.ctrl._bbl_filters(self.env(user=self.loader))["companies"]), 2)

@@ -80,7 +80,6 @@
                             <span class="bbl-before" t-esc="r.before or ''"/>
                             <div t-if="r.missing" class="bbl-missing">
                                 <span>Sin gastos cargados, la ganancia real puede ser menor.</span>
-                                <button type="button" class="btn btn-secondary" t-on-click="() => props.onAddExpense()">+ Agregar gasto</button>
                             </div>
                         </li>
                     </ul>

@@ -6,6 +6,7 @@
     </record>
     <record id="bbl_category_salary" model="bbl.category">
         <field name="name">Sueldos</field>
+        <field name="restricted" eval="True"/>
         <field name="company_id" eval="False"/>
     </record>
     <record id="bbl_category_services" model="bbl.category">
