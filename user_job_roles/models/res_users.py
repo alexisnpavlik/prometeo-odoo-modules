@@ -3,6 +3,7 @@
 from markupsafe import Markup
 
 from odoo import Command, _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class ResUsers(models.Model):
@@ -32,8 +33,15 @@ class ResUsers(models.Model):
 
     def _apply_job_role(self):
         """Deja a cada usuario exactamente con los permisos de su puesto."""
+        system = self.env.ref("base.group_system")
         for user in self.filtered("job_role_id"):
-            user.write({"groups_id": [Command.set(user._job_role_groups().ids)]})
+            groups = user._job_role_groups()
+            if user == self.env.user and system in user.groups_id and system not in groups:
+                raise UserError(_(
+                    "Con el puesto %s perderías tu propio acceso a Ajustes y no podrías volver atrás. "
+                    "Para probarlo, asignáselo a otro usuario.", user.job_role_id.name
+                ))
+            user.write({"groups_id": [Command.set(groups.ids)]})
 
     @api.depends("job_role_id", "job_extra_group_ids", "company_ids")
     def _compute_job_role_diff_html(self):

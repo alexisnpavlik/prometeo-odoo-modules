@@ -86,6 +86,20 @@ class TestUserJobRole(TransactionCase):
             self.assertFalse((groups | groups.trans_implied_ids) & system, name)
         self.assertIn(self.env.ref("base.group_system"), self.env.ref("user_job_roles.role_owner").group_ids)
 
+    def test_admin_cannot_lose_own_settings(self):
+        system = self.env.ref("base.group_system")
+        admin = new_test_user(self.env, "ujr_admin", "base.group_user,base.group_system")
+        with self.assertRaises(UserError):
+            admin.with_user(admin).write({"job_role_id": self.low.id})
+        owner = self.env["user.job.role"].create({"name": "UJR Dueño", "group_ids": [Command.set(system.ids)]})
+        admin.with_user(admin).write({"job_role_id": owner.id})
+        with self.assertRaises(UserError):
+            owner.with_user(admin).write({"group_ids": [Command.set(self.base_group.ids)]})
+        # A otro usuario sí se le puede sacar.
+        other = new_test_user(self.env, "ujr_admin2", "base.group_user,base.group_system")
+        other.with_user(admin).write({"job_role_id": self.low.id})
+        self.assertNotIn(system, other.groups_id)
+
     def test_security(self):
         self.user.job_role_id = self.low
         with self.assertRaises(UserError):
