@@ -8,7 +8,7 @@
 
     <!-- Dos niveles: el segundo incluye al primero, así en el usuario se elige uno solo -->
     <record id="group_promotion_user" model="res.groups">
-        <field name="name">Ver promociones</field>
+        <field name="name">Lectura</field>
         <field name="category_id" ref="module_category_promotions"/>
         <field name="comment">Abre la app Promociones y consulta. No crea, edita ni borra.</field>
     </record>
