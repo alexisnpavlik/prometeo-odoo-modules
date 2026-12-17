@@ -7,6 +7,8 @@ from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools import file_path
 
+from odoo.addons.base.models.res_users import name_selection_groups
+
 
 @tagged("post_install", "-at_install")
 class TestPromotionAccess(TransactionCase):
@@ -103,12 +105,25 @@ class TestPromotionAccess(TransactionCase):
         menu = self.env.ref("pos_promotions.menu_promotions_root")
         self.assertEqual(menu.groups_id, self.env.ref("pos_promotions.group_promotion_user"))
 
+    def test_user_form_has_two_levels(self):
+        user_group = self.env.ref("pos_promotions.group_promotion_user")
+        manager_group = self.env.ref("pos_promotions.group_promotion_manager")
+        name = name_selection_groups([user_group.id, manager_group.id])
+        arch = etree.fromstring(self.env["res.users"].get_view(self.env.ref("base.view_users_form").id, "form")["arch"])
+        node = arch.find(f".//field[@name='{name}']")
+        self.assertIn(f"== {self.env.ref('base.group_user').id}", node.get("required"))
+        employee = new_test_user(self.env, "pac_new", "base.group_user")
+        self.assertEqual(employee.read([name])[0][name], user_group.id)
+        # Subir a Administrador, volver a Ver, e intentar dejarlo vacío.
+        for value, expected in ((manager_group.id, manager_group.id), (user_group.id, user_group.id), (False, user_group.id)):
+            employee.write({name: value})
+            self.assertEqual(employee.read([name])[0][name], expected)
+
     def test_migration_keeps_current_access(self):
         user_group = self.env.ref("pos_promotions.group_promotion_user")
         manager_group = self.env.ref("pos_promotions.group_promotion_manager")
         cashier = new_test_user(self.env, "pac_cashier", "base.group_user,point_of_sale.group_pos_user")
         boss = new_test_user(self.env, "pac_boss", "base.group_user,point_of_sale.group_pos_manager")
-        (cashier | boss).groups_id = [Command.unlink(user_group.id)]
         path = file_path("pos_promotions/migrations/18.0.2.7.0/post-migrate.py")
         spec = importlib.util.spec_from_file_location("pac_migration", path)
         module = importlib.util.module_from_spec(spec)

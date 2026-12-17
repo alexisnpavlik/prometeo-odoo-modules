@@ -7,3 +7,4 @@ from . import product_product
 from . import product_template
 from . import promotion_branch
 from . import promotion_pack_line
+from . import res_users

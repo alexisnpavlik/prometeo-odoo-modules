@@ -22,11 +22,8 @@
         <field name="comment">Crea, edita, archiva y borra promociones. Incluye Creación de productos.</field>
     </record>
 
-    <!-- Permiso por defecto de los usuarios internos, como en las apps nativas de Odoo.
-         noupdate: si después se cambia a mano, un upgrade no lo vuelve a poner. -->
-    <data noupdate="1">
-        <record id="base.default_user" model="res.users" forcecreate="False">
-            <field name="groups_id" eval="[(4, ref('group_promotion_user'))]"/>
-        </record>
-    </data>
+    <!-- Nivel por defecto y mínimo: todo usuario interno ve promociones. -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_promotion_user'))]"/>
+    </record>
 </odoo>
