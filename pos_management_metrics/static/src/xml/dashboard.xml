@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <templates xml:space="preserve">
     <t t-name="pos_management_metrics.DashboardTemplate">
-        <div t-att-class="'pos-dashboard-wrap ' + (state.theme === 'light' ? 'theme-light' : '')">
+        <div t-att-class="'pos-dashboard-wrap' + (state.theme === 'light' ? ' theme-light' : '') + (state.showFilters ? ' filters-open' : '')">
             <!-- Sidebar de Filtros (Glassmorphic) -->
             <aside t-att-class="'sidebar' + (state.showFilters ? ' open' : '')" id="sidebar">
                 <button class="sidebar-close" t-on-click="toggleFilters" title="Cerrar filtros">
@@ -19,8 +19,8 @@
                         <line x1="6" y1="20" x2="6" y2="14"></line>
                     </svg>
                     <div class="brand-text">
-                        <h2>Management Metrics</h2>
-                        <span>Metrics Hub</span>
+                        <h2>Métricas Gerenciales</h2>
+                        <span>Filtros</span>
                     </div>
                 </div>
                 
@@ -28,22 +28,12 @@
                 <div class="sidebar-section">
                     <h3>Rango de Fecha</h3>
                     <div class="preset-dates">
-                        <button t-att-class="'btn-preset ' + (state.preset === 'today' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('today')">Hoy</button>
-                        <button t-att-class="'btn-preset ' + (state.preset === 'yesterday' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('yesterday')">Ayer</button>
-                        <button t-att-class="'btn-preset ' + (state.preset === '7days' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('7days')">Últimos 7 días</button>
-                        <button t-att-class="'btn-preset ' + (state.preset === '30days' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('30days')">Últimos 30 días</button>
-                        <button t-att-class="'btn-preset ' + (state.preset === '60days' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('60days')">Últimos 60 días</button>
-                        <button t-att-class="'btn-preset ' + (state.preset === '90days' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('90days')">Últimos 90 días</button>
-                        <button t-att-class="'btn-preset ' + (state.preset === 'all' ? 'active' : '')" 
-                                t-on-click="() => this.onPresetClick('all')">Todo</button>
+                        <t t-foreach="presets" t-as="p" t-key="p[0]">
+                            <button t-att-class="'btn-preset ' + (state.preset === p[0] ? 'active' : '')"
+                                    t-on-click="() => this.onPresetClick(p[0])" t-esc="p[1]"/>
+                        </t>
                     </div>
-                    
+
                     <div class="custom-date-inputs">
                         <div class="input-group">
                             <label>Desde</label>
@@ -56,32 +46,19 @@
                     </div>
                 </div>
                 
-                <!-- Importes con o sin IVA: aplica a todas las pestañas salvo pagos y arqueo de caja -->
-                <div class="sidebar-section">
-                    <h3>Importes</h3>
-                    <div class="iva-toggle">
-                        <button t-att-class="'btn-preset ' + (state.ivaMode === 'gross' ? 'active' : '')"
-                                title="Precio final cobrado; el costo del margen suma el IVA de compra"
-                                t-on-click="() => this.setIvaMode('gross')">Con IVA</button>
-                        <button t-att-class="'btn-preset ' + (state.ivaMode === 'net' ? 'active' : '')"
-                                title="Venta neta de IVA contra costo sin IVA"
-                                t-on-click="() => this.setIvaMode('net')">Sin IVA</button>
-                    </div>
-                </div>
-
                 <!-- Filtros Avanzados -->
                 <div class="sidebar-section">
                     <h3>Filtros Avanzados</h3>
                     
                     <div class="input-group">
-                        <label>Empresa</label>
+                        <label>Sucursal</label>
                         <div class="multiselect" t-on-click.stop="() => {}">
                             <button type="button" class="multiselect-toggle" t-on-click="() => this.toggleFilterPanel('company')">
                                 <span class="multiselect-label" t-esc="companyLabel"/>
                                 <span class="multiselect-caret">▾</span>
                             </button>
                             <div class="multiselect-panel" t-if="state.openFilter === 'company'">
-                                <input type="text" class="multiselect-search" placeholder="Buscar empresa..."
+                                <input type="text" class="multiselect-search" placeholder="Buscar sucursal..."
                                        t-att-value="state.companySearch"
                                        t-on-input="(ev) => this.onFilterSearchInput('companySearch', ev)"/>
                                 <label class="multiselect-option multiselect-all">
@@ -89,7 +66,7 @@
                                            t-on-change="() => this.selectAllFilterValues('company')"/>
                                     <input type="checkbox" t-else=""
                                            t-on-change="() => this.selectAllFilterValues('company')"/>
-                                    <span>Todas las empresas</span>
+                                    <span>Todas las sucursales</span>
                                 </label>
                                 <div class="multiselect-list">
                                     <t t-foreach="visibleCompanies" t-as="company" t-key="company + '|' + isFilterSelected('company', company)">
@@ -136,6 +113,16 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Cajero</label>
+                        <select t-on-change="onCashierChange">
+                            <option value="all" t-att-selected="state.cashier === 'all'">Todos los cajeros</option>
+                            <t t-foreach="filtersData.cashiers" t-as="cashierName" t-key="cashierName">
+                                <option t-att-value="cashierName" t-att-selected="state.cashier === cashierName" t-esc="cashierName"/>
+                            </t>
+                        </select>
                     </div>
 
                     <div class="input-group">
@@ -208,1026 +195,376 @@
                     </button>
                 </div>
             </aside>
-            
-            <!-- Main Content Area -->
-            <main class="main-content">
-                <!-- Header -->
-                <header class="main-header">
-                    <div class="header-left">
-                        <!-- Botón de Alternancia de Tema Día/Noche -->
-                        <button class="btn btn-secondary btn-icon-only" t-on-click="toggleTheme" t-att-title="state.theme === 'light' ? 'Modo Noche' : 'Modo Día'">
-                            <t t-if="state.theme === 'light'">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
-                                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                                </svg>
-                            </t>
-                            <t t-else="">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
-                                    <circle cx="12" cy="12" r="5"></circle>
-                                    <line x1="12" y1="1" x2="12" y2="3"></line>
-                                    <line x1="12" y1="21" x2="12" y2="23"></line>
-                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                                    <line x1="1" y1="12" x2="3" y2="12"></line>
-                                    <line x1="21" y1="12" x2="23" y2="12"></line>
-                                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                                </svg>
-                            </t>
-                        </button>
-                        <h1>Dashboard de Ventas POS</h1>
+            <!-- Contenido -->
+            <main class="main-content pmm">
+                <header class="pmm-header">
+                    <div class="pmm-title">
+                        <h1>Métricas Gerenciales</h1>
+                        <p>
+                            <t t-esc="periodLabel"/>
+                            <t t-if="compareText"> · comparado con <strong t-esc="compareText"/></t>
+                            <span class="pmm-sync"> · <t t-esc="state.syncTime"/></span>
+                        </p>
                     </div>
-                    
-                    <div class="header-right">
-                        <button class="sidebar-toggle" t-on-click="toggleFilters" title="Filtros">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <line x1="3" y1="6" x2="21" y2="6"></line>
-                                <line x1="7" y1="12" x2="17" y2="12"></line>
-                                <line x1="10" y1="18" x2="14" y2="18"></line>
-                            </svg>
-                        </button>
-                        <div class="sync-status">
-                            <span t-att-class="'status-dot ' + (state.loading ? 'anim-spin' : 'green')"></span>
-                            <span class="status-text" t-esc="state.syncTime">Cargando...</span>
+                    <div class="pmm-actions">
+                        <div class="pmm-seg" role="group" aria-label="Período">
+                            <t t-foreach="presets" t-as="p" t-key="p[0]">
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.preset === p[0] ? ' on' : '')"
+                                        t-att-aria-pressed="state.preset === p[0] ? 'true' : 'false'"
+                                        t-on-click="() => this.onPresetClick(p[0])" t-esc="p[1]"/>
+                            </t>
                         </div>
-                        
-                        <button class="btn btn-secondary btn-icon-only" t-on-click="() => this.refreshData(true)" title="Sincronizar ahora">
-                            <svg t-att-class="state.loading ? 'icon-spin-target spinning' : 'icon-spin-target'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
-                            </svg>
+                        <button type="button" class="pmm-btn" t-on-click="toggleFilters" t-att-aria-expanded="state.showFilters ? 'true' : 'false'">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M7 12h10M10 18h4"/></svg>
+                            Filtros
+                        </button>
+                        <button type="button" class="pmm-btn pmm-icon" t-on-click="() => this.refreshData()" title="Actualizar" aria-label="Actualizar">
+                            <svg aria-hidden="true" t-att-class="state.loading ? 'pmm-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        </button>
+                        <button type="button" class="pmm-btn pmm-icon" t-on-click="toggleTheme"
+                                t-att-title="state.theme === 'light' ? 'Modo noche' : 'Modo día'" t-att-aria-label="state.theme === 'light' ? 'Modo noche' : 'Modo día'">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                         </button>
                     </div>
                 </header>
-                
-                <!-- Navigation Tabs -->
-                <nav class="nav-tabs">
-                    <button t-att-class="'nav-tab ' + (state.activeTab === 'general' ? 'active' : '')" 
-                            t-on-click="() => this.switchTab('general')">Panel General</button>
-                    <button t-att-class="'nav-tab ' + (state.activeTab === 'toparticles' ? 'active' : '')"
-                            t-on-click="() => this.switchTab('toparticles')">Top Artículos</button>
-                    <button t-att-class="'nav-tab ' + (state.activeTab === 'profitability' ? 'active' : '')"
-                            t-on-click="() => this.switchTab('profitability')">Márgenes</button>
-                    <button t-att-class="'nav-tab ' + (state.activeTab === 'sessions' ? 'active' : '')" 
-                            t-on-click="() => this.switchTab('sessions')">Auditoría de Cajas</button>
-                    <button t-if="ccaData.available" t-att-class="'nav-tab ' + (state.activeTab === 'cca' ? 'active' : '')"
-                            t-on-click="() => this.switchTab('cca')">Cuenta Corriente</button>
-                </nav>
-                
-                <!-- Tab Content Wrapper -->
-                <div class="tab-content">
-                    
-                    <!-- TAB: GENERAL -->
-                    <section t-att-class="'tab-pane ' + (state.activeTab === 'general' ? 'active' : '')">
-                        <!-- KPI Cards Grid -->
-                        <div class="kpi-grid">
-                            <div class="kpi-card shadow-glow green">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Ingresos Totales</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <line x1="12" y1="1" x2="12" y2="23"></line>
-                                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(metricsData.kpis.total_revenue)"/></div>
-                                </div>
-                            </div>
-                            
-                            <div class="kpi-card shadow-glow blue">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Transacciones</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                                <polyline points="10 9 9 9 8 9"></polyline>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="metricsData.kpis.total_orders.toLocaleString()"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Ventas, sin contar <t t-esc="metricsData.kpis.refund_orders.toLocaleString()"/> devoluciones</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="kpi-card shadow-glow purple">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Venta Promedio por Orden</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="9" cy="21" r="1"></circle>
-                                                <circle cx="20" cy="21" r="1"></circle>
-                                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(metricsData.kpis.ticket_average)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Por venta, sin devoluciones</span>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="kpi-card shadow-glow green">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Recargos Cobrados</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <line x1="12" y1="19" x2="12" y2="5"></line>
-                                                <polyline points="5 12 12 5 19 12"></polyline>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(metricsData.kpis.surcharge_total)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext"><t t-esc="metricsData.kpis.surcharge_percent"/>% de la facturación</span>
-                                    </div>
-                                </div>
-                            </div>
 
-                            <div class="kpi-card shadow-glow amber">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Descuentos Otorgados</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <line x1="19" y1="5" x2="5" y2="19"></line>
-                                                <circle cx="6.5" cy="6.5" r="2.5"></circle>
-                                                <circle cx="17.5" cy="17.5" r="2.5"></circle>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(metricsData.kpis.discount_total)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext"><t t-esc="metricsData.kpis.discount_percent"/>% de la venta · Global: <t t-esc="formatCurrency(metricsData.kpis.discount_global)"/> · Por ítem: <t t-esc="formatCurrency(metricsData.kpis.discount_line)"/></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Charts Grid -->
-                        <div class="charts-grid">
-                            <!-- Temporal Trend -->
-                            <div class="chart-container span-two-cols glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Evolución Temporal de Ventas</h3>
-                                    <div class="chart-options" style="display: flex; align-items: center; gap: 8px;">
-                                        <span class="badge" t-esc="metricsData.charts.sales_trend.timeframe || 'Diario'">Diario</span>
-                                        <!-- Info Icon with Premium CSS Tooltip -->
-                                        <div class="info-tooltip-wrapper tooltip-right">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                                <circle cx="12" cy="12" r="10"></circle>
-                                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                            </svg>
-                                            <div class="info-tooltip-text">
-                                                Muestra los ingresos diarios o por hora acumulados para cada empresa durante el período seleccionado. Ayuda a identificar patrones de crecimiento y comportamiento general de facturación.
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body">
-                                    <canvas id="chart-sales-trend"></canvas>
-                                </div>
-                            </div>
-                            
-                            <!-- Payment Methods -->
-                            <div class="chart-container glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Métodos de Pago</h3>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Muestra la participación porcentual de cada método de pago sobre el total facturado. Permite entender qué medios de cobro son los más populares y utilizados por los clientes.
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body">
-                                    <canvas id="chart-payment-methods"></canvas>
-                                </div>
-                            </div>
+                <div class="pmm-chips" t-if="activeFilterChips.length">
+                    <t t-foreach="activeFilterChips" t-as="chip" t-key="chip.key">
+                        <button type="button" class="pmm-chip" t-on-click="() => this.removeFilterChip(chip.key)" t-att-aria-label="'Quitar ' + chip.label">
+                            <t t-esc="chip.label"/> <span aria-hidden="true">×</span>
+                        </button>
+                    </t>
+                </div>
+                <p class="pmm-hint" t-elif="state.company.length === 0">Todas las sucursales · tocá una en la tabla para filtrar</p>
 
-                            <!-- Branch trend vs chain -->
-                            <div class="chart-container glass-panel company-trend-card">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Tendencia por Sucursal</h3>
-                                    <div class="chart-options" style="display: flex; align-items: center; gap: 8px;">
-                                        <t t-set="trend" t-value="metricsData.charts.company_trend"/>
-                                        <span t-if="trend.chain_growth !== null" class="badge"
-                                              t-att-title="'Período anterior: ' + formatShortDate(trend.prev_start) + ' al ' + formatShortDate(trend.prev_end)">
-                                            Todas <t t-esc="formatSignedPercent(trend.chain_growth)"/>
-                                        </span>
-                                        <div class="info-tooltip-wrapper tooltip-right">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                                <circle cx="12" cy="12" r="10"></circle>
-                                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                            </svg>
-                                            <div class="info-tooltip-text company-trend-help">
-                                                <b>Cómo leer esta tabla</b><br/>
-                                                Compara lo que vendió cada sucursal en las fechas elegidas contra el mismo lapso justo antes. Si elegís los últimos 30 días, los compara con los 30 días anteriores (con "Todo", usa las últimas 4 semanas).
-                                                <br/><br/>
-                                                <b>Todas:</b> cuánto subió o bajó la venta de todas las sucursales juntas.
-                                                <br/><br/>
-                                                <b>Var.:</b> cuánto subió o bajó esta sucursal.
-                                                <br/><br/>
-                                                <b>vs. el resto:</b> si a esta sucursal le fue mejor o peor que a las demás. Es la columna para mirar primero.<br/>
-                                                Ejemplo: si todas bajaron 8% y esta bajó 18%, muestra −11%: cayó más que el resto, por algo propio. Si todas bajaron 8% y esta vendió igual, muestra +9%: aguantó mejor que las demás.<br/>
-                                                En rojo, −10% o peor. En verde, +10% o mejor.
-                                                <br/><br/>
-                                                <b>Tendencia:</b> qué parte de la venta total hace esta sucursal, semana a semana. Si la línea baja de golpe y se queda, algo cambió esa semana. Si baja de a poco, viene perdiendo terreno.
-                                                <br/><br/>
-                                                Una fecha especial (Día del Niño, primavera) hace subir o bajar a todas las sucursales a la vez. Por eso "vs. el resto" es más confiable que "Var.".
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body company-trend-body">
-                                    <table class="data-table company-trend-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Sucursal</th>
-                                                <th class="num">Facturación</th>
-                                                <th class="num" title="Variación contra el período anterior">Var.</th>
-                                                <th class="num">vs. el resto</th>
-                                                <th>Tendencia</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr t-if="!metricsData.charts.company_trend.rows.length">
-                                                <td colspan="5" class="text-center text-muted">Sin ventas para los filtros seleccionados.</td>
-                                            </tr>
-                                            <t t-foreach="metricsData.charts.company_trend.rows" t-as="row" t-key="row_index + '-' + row.name">
-                                                <tr t-att-class="row.small ? 'company-trend-small' : ''">
-                                                    <td class="company-trend-name" t-att-title="row.name" t-esc="row.name"/>
-                                                    <td class="num" t-att-title="formatCurrency(row.revenue).split(',')[0]" t-esc="formatCurrencyCompact(row.revenue)"/>
-                                                    <td class="num" t-att-title="'Anterior: ' + formatCurrency(row.prev_revenue).split(',')[0]">
-                                                        <span class="diff-neutral" t-esc="row.growth !== null ? formatSignedPercent(row.growth) : 'Nueva'"/>
-                                                    </td>
-                                                    <td class="num">
-                                                        <span t-att-class="trendClass(row.vs_chain, row.small)" t-esc="formatSignedPercent(row.vs_chain)"/>
-                                                    </td>
-                                                    <td>
-                                                        <svg t-if="row.share.length" class="company-trend-spark" viewBox="0 0 72 20" preserveAspectRatio="none">
-                                                            <title t-esc="sparklineTitle(row.share)"/>
-                                                            <polyline t-att-points="sparklinePoints(row.share)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-                                                        </svg>
-                                                        <span t-else="" class="text-muted">—</span>
-                                                    </td>
-                                                </tr>
-                                            </t>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                <!-- Las tres preguntas: cómo vamos, si se gana plata, cuánto deja cada venta -->
+                <section class="pmm-kpis" aria-label="Resumen">
+                    <div class="pmm-card pmm-kpi" title="Lo cobrado en las cajas, con IVA. Las devoluciones restan.">
+                        <span class="pmm-label">Ventas</span>
+                        <span class="pmm-big" t-esc="k.ventas"/>
+                        <span t-att-class="'pmm-delta ' + k.ventasDelta.cls" t-esc="k.ventasDelta.text"/>
+                        <span class="pmm-sub"><t t-esc="k.ordenes"/> ventas · <t t-esc="k.devol"/> devoluciones · con IVA</span>
+                    </div>
+                    <div class="pmm-card pmm-kpi" title="Venta menos costo de ficha, sólo de los productos con costo cargado. El descuento global se reparte proporcionalmente.">
+                        <span class="pmm-label">Margen bruto</span>
+                        <span class="pmm-big" t-esc="k.margin"/>
+                        <span t-att-class="'pmm-delta ' + k.marginDelta.cls" t-esc="k.marginDelta.text"/>
+                        <span class="pmm-sub">Ganancia <t t-esc="k.profit"/> · <t t-esc="k.ivaLabel"/></span>
+                        <span class="pmm-warnbox" t-if="k.lowCov">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                            <span>Sólo el <t t-esc="k.cov"/> de la venta tiene costo cargado: el margen habla de esa parte.</span>
+                        </span>
+                    </div>
+                    <div class="pmm-card pmm-kpi" title="Ventas divididas por la cantidad de ventas, sin contar devoluciones.">
+                        <span class="pmm-label">Ticket promedio</span>
+                        <span class="pmm-big" t-esc="k.ticket"/>
+                        <span t-att-class="'pmm-delta ' + k.ticketDelta.cls" t-esc="k.ticketDelta.text"/>
+                        <span class="pmm-sub">Por venta, con IVA</span>
+                    </div>
+                </section>
 
-                            <!-- Top Categories -->
-                            <div class="chart-container glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Ventas por Categoría</h3>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Muestra la distribución total de ventas agrupadas por categoría de producto, ayudando a analizar qué segmentos o departamentos de la tienda generan más ingresos.
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body">
-                                    <canvas id="chart-top-categories"></canvas>
-                                </div>
-                            </div>
-                            
-                            <!-- Weekday activity -->
-                            <div class="chart-container glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Venta Promedio por Día de la Semana</h3>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Muestra cuánto se vende en promedio un lunes, un martes, etc. dentro del período (total del día dividido por cuántas veces aparece en el calendario). Ideal para identificar qué días registran mayor afluencia comercial para optimizar personal y recursos.
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body">
-                                    <canvas id="chart-sales-by-weekday"></canvas>
-                                </div>
-                            </div>
-                            
-                            <!-- Category trend vs total -->
-                            <div class="chart-container span-two-cols glass-panel category-trend-card">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Tendencia por Categoría</h3>
-                                    <div class="chart-options" style="display: flex; align-items: center; gap: 8px;">
-                                        <t t-set="cat_trend" t-value="metricsData.charts.category_trend"/>
-                                        <span t-if="cat_trend.chain_growth !== null" class="badge"
-                                              t-att-title="'Período anterior: ' + formatShortDate(cat_trend.prev_start) + ' al ' + formatShortDate(cat_trend.prev_end)">
-                                            Todas <t t-esc="formatSignedPercent(cat_trend.chain_growth)"/>
-                                        </span>
-                                        <div class="info-tooltip-wrapper tooltip-right">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                                <circle cx="12" cy="12" r="10"></circle>
-                                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                            </svg>
-                                            <div class="info-tooltip-text company-trend-help">
-                                                <b>Cómo leer esta tabla</b><br/>
-                                                Compara lo que vendió cada categoría en las fechas elegidas contra el mismo lapso justo antes. Si elegís los últimos 30 días, los compara con los 30 días anteriores (con "Todo", usa las últimas 4 semanas).
-                                                <br/><br/>
-                                                <b>Todas:</b> cuánto subió o bajó la venta de todas las categorías juntas. Respeta los filtros: si elegís una sucursal, es la venta de esa sucursal.
-                                                <br/><br/>
-                                                <b>Var.:</b> cuánto subió o bajó lo que facturó la categoría.
-                                                <br/><br/>
-                                                <b>Unidades:</b> cuántos artículos más o menos se vendieron.
-                                                <br/><br/>
-                                                <b>Precio prom.:</b> cuánto más caro o más barato salió, en promedio, cada artículo vendido. Sube por aumentos de precio o porque se vendieron artículos más caros de esa categoría.<br/>
-                                                Las dos juntas explican la Var. Ejemplo: 10% menos unidades y 18% menos de precio promedio da 26% menos de facturación: se vendieron menos cosas y además más baratas.
-                                                <br/><br/>
-                                                <b>vs. el resto:</b> si a esta categoría le fue mejor o peor que a las demás. Es la columna para mirar primero. En rojo, −10% o peor. En verde, +10% o mejor.
-                                                <br/><br/>
-                                                <b>Tendencia:</b> qué parte de la venta total hace esta categoría, semana a semana. Si la línea sube y baja con las fechas especiales, es una categoría de temporada.
-                                                <br/><br/>
-                                                Las categorías que pesan menos del 1% de la venta van al final y en gris: con tan poca venta los porcentajes saltan mucho y no dicen nada.
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body category-trend-body">
-                                    <table class="data-table company-trend-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Categoría</th>
-                                                <th class="num">Facturación</th>
-                                                <th class="num" title="Variación contra el período anterior">Var.</th>
-                                                <th class="num">Unidades</th>
-                                                <th class="num">Precio prom.</th>
-                                                <th class="num">vs. el resto</th>
-                                                <th>Tendencia</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr t-if="!cat_trend.rows.length">
-                                                <td colspan="7" class="text-center text-muted">Sin ventas para los filtros seleccionados.</td>
-                                            </tr>
-                                            <t t-foreach="cat_trend.rows" t-as="row" t-key="row_index + '-' + row.name">
-                                                <tr t-att-class="row.small ? 'company-trend-small' : ''">
-                                                    <td class="company-trend-name category-trend-name" t-att-title="row.name" t-esc="row.name"/>
-                                                    <td class="num" t-att-title="formatCurrency(row.revenue).split(',')[0]" t-esc="formatCurrencyCompact(row.revenue)"/>
-                                                    <td class="num" t-att-title="'Anterior: ' + formatCurrency(row.prev_revenue).split(',')[0]">
-                                                        <span class="diff-neutral" t-esc="row.growth !== null ? formatSignedPercent(row.growth) : 'Nueva'"/>
-                                                    </td>
-                                                    <td class="num"><span class="diff-neutral" t-esc="formatSignedPercent(row.units_growth)"/></td>
-                                                    <td class="num"><span class="diff-neutral" t-esc="formatSignedPercent(row.price_growth)"/></td>
-                                                    <td class="num">
-                                                        <span t-att-class="trendClass(row.vs_chain, row.small)" t-esc="formatSignedPercent(row.vs_chain)"/>
-                                                    </td>
-                                                    <td>
-                                                        <svg t-if="row.share.length" class="company-trend-spark category-trend-spark" viewBox="0 0 160 20" preserveAspectRatio="none">
-                                                            <title t-esc="sparklineTitle(row.share)"/>
-                                                            <polyline t-att-points="sparklinePoints(row.share, 160)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-                                                        </svg>
-                                                        <span t-else="" class="text-muted">—</span>
-                                                    </td>
-                                                </tr>
-                                            </t>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                <section class="pmm-minis" aria-label="Más indicadores">
+                    <div class="pmm-card pmm-mini" title="Recargo cobrado en caja (pago con tarjeta, cuotas).">
+                        <span class="pmm-label">Recargos cobrados</span><strong t-esc="k.sur"/><span class="pmm-sub"><t t-esc="k.surPct"/> de las ventas</span>
+                    </div>
+                    <div class="pmm-card pmm-mini" title="Descuento global de la venta más descuentos por artículo, con IVA.">
+                        <span class="pmm-label">Descuentos otorgados</span><strong t-esc="k.disc"/>
+                        <span class="pmm-sub"><t t-esc="k.discPct"/> · global <t t-esc="k.discGlobal"/> · por ítem <t t-esc="k.discLine"/></span>
+                    </div>
+                    <div class="pmm-card pmm-mini" title="Unidades de mercadería vendidas, sin devoluciones.">
+                        <span class="pmm-label">Unidades vendidas</span><strong t-esc="k.units"/><span class="pmm-sub"><t t-esc="k.itemsPerTicket"/> ítems por ticket</span>
+                    </div>
+                    <div class="pmm-card pmm-mini" title="Mismo período del año anterior.">
+                        <span class="pmm-label">Contra el año anterior</span><strong t-att-class="k.yoy.cls" t-esc="k.yoy.text"/><span class="pmm-sub" t-esc="k.yoyNote"/>
+                    </div>
+                    <div class="pmm-card pmm-mini" title="Efectivo contado al cerrar menos el esperado, en las sesiones cerradas del período. Negativo = faltó plata.">
+                        <span class="pmm-label">Arqueo de caja</span><strong t-att-class="k.cashCls" t-esc="k.cashDiff"/><span class="pmm-sub">contado menos esperado</span>
+                    </div>
+                </section>
 
-                            <!-- Hourly distribution -->
-                            <div class="chart-container span-two-cols glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Distribución Horaria</h3>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Representa la distribución horaria acumulada de las ventas, permitiendo detectar de forma precisa los picos de facturación a lo largo del día y las horas de mayor actividad.
-                                        </div>
-                                    </div>
+                <div class="pmm-row">
+                    <section class="pmm-card pmm-alerts" aria-labelledby="pmm-alerts-h">
+                        <h2 id="pmm-alerts-h">Para atender <span class="pmm-muted">(<t t-esc="alerts.length"/>)</span></h2>
+                        <p class="pmm-good pmm-empty" t-if="!alerts.length">Nada para atender en este período.</p>
+                        <t t-foreach="alerts" t-as="a" t-key="a.key">
+                            <div class="pmm-alert">
+                                <span t-att-class="'pmm-level ' + (a.critical ? 'crit' : 'warn')">
+                                    <svg t-if="a.critical" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>
+                                    <svg t-else="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                                    <t t-esc="a.critical ? 'Urgente' : 'Revisar'"/>
+                                </span>
+                                <div class="pmm-alert-text">
+                                    <strong t-esc="a.title"/>
+                                    <span t-esc="a.meta"/>
                                 </div>
-                                <div class="chart-body">
-                                    <canvas id="chart-sales-by-hour"></canvas>
-                                </div>
+                                <button type="button" class="pmm-btn pmm-link" t-on-click="a.go" t-esc="a.action"/>
                             </div>
-                        </div>
+                        </t>
                     </section>
-                    
-                    <!-- TAB: TOP ARTICULOS -->
-                    <section t-att-class="'tab-pane ' + (state.activeTab === 'toparticles' ? 'active' : '')">
-                        <div class="charts-grid">
-                            <div class="chart-container glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Top 10 por Total Facturado</h3>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Los 10 artículos que más facturaron durante el período y filtros seleccionados.
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body chart-h-tall">
-                                    <canvas id="chart-top-articles-revenue"></canvas>
-                                </div>
-                            </div>
-
-                            <div class="chart-container glass-panel">
-                                <div class="chart-header" style="position: relative;">
-                                    <h3>Top 10 por Unidades Vendidas</h3>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Los 10 artículos con mayor cantidad de unidades vendidas durante el período y filtros seleccionados.
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body chart-h-tall">
-                                    <canvas id="chart-top-articles-units"></canvas>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="glass-panel padded" style="margin-top: 20px;">
-                            <div class="section-header">
-                                <div>
-                                    <h2>Detalle Top Artículos</h2>
-                                    <p class="subtitle">Ranking con total facturado, unidades y precio por unidad de cada artículo</p>
-                                </div>
-                                <div class="header-actions">
-                                    <button t-att-class="'nav-tab ' + (state.topSort === 'revenue' ? 'active' : '')"
-                                            t-on-click="() => this.setTopSort('revenue')">Por Total Facturado</button>
-                                    <button t-att-class="'nav-tab ' + (state.topSort === 'units' ? 'active' : '')"
-                                            t-on-click="() => this.setTopSort('units')">Por Unidades</button>
-                                    <button class="btn btn-secondary btn-icon" t-on-click="exportTopArticlesExcel">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="7 10 12 15 17 10"></polyline>
-                                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                                        </svg>
-                                        <span>Exportar Excel</span>
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>#</th>
-                                            <th>Artículo</th>
-                                            <th>Categoría</th>
-                                            <th>Total Facturado</th>
-                                            <th>Unidades</th>
-                                            <th>Precio Unitario</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-if="sortedTopArticles.length === 0">
-                                            <tr>
-                                                <td colspan="6" class="text-center text-muted">Sin ventas registradas para los filtros seleccionados.</td>
-                                            </tr>
-                                        </t>
-                                        <t t-foreach="sortedTopArticles" t-as="a" t-key="a_index + '-' + a.producto">
-                                            <tr>
-                                                <td style="font-weight: 700;"><t t-esc="a_index + 1"/></td>
-                                                <td style="font-weight: 600; color: var(--text-primary);"><t t-esc="a.producto"/></td>
-                                                <td><t t-esc="a.categoria"/></td>
-                                                <td style="font-weight: 600;"><t t-esc="formatCurrency(a.facturacion)"/></td>
-                                                <td><t t-esc="a.unidades"/></td>
-                                                <td><t t-esc="formatCurrency(a.precio_unitario)"/></td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- TAB: SESSIONS (ARQUEOS) -->
-                    <section t-att-class="'tab-pane ' + (state.activeTab === 'sessions' ? 'active' : '')">
-                        <div class="kpi-grid">
-                            <div t-att-class="'kpi-card shadow-glow ' + (cashDifferenceTotal &lt; 0 ? 'red' : (cashDifferenceTotal &gt; 0 ? 'green' : 'purple'))">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Arqueo Acumulado</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
-                                                <line x1="12" y1="10" x2="12" y2="10"></line>
-                                                <circle cx="12" cy="14" r="2"></circle>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(cashDifferenceTotal)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">
-                                            <t t-if="cashDifferenceTotal &lt; 0">Faltante neto en cajas</t>
-                                            <t t-elif="cashDifferenceTotal &gt; 0">Sobrante neto en cajas</t>
-                                            <t t-else="">Cajas cuadradas perfectas</t>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="glass-panel" style="margin-bottom: 20px;">
-                            <div class="chart-header" style="position: relative;">
-                                <h3>Evolución Temporal de Ventas por Caja</h3>
-                                <div class="chart-options" style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="badge" t-esc="metricsData.charts.pos_trend.timeframe || 'Diario'">Diario</span>
-                                    <div class="info-tooltip-wrapper tooltip-right">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                            <circle cx="12" cy="12" r="10"></circle>
-                                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                        </svg>
-                                        <div class="info-tooltip-text">
-                                            Compara los ingresos diarios u horarios de cada caja (punto de venta) durante el período seleccionado, para detectar diferencias de volumen entre puestos.
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="chart-body chart-h-md">
-                                <canvas id="chart-pos-trend"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="glass-panel" style="margin-bottom: 20px;">
-                            <div class="chart-header" style="position: relative;">
-                                <h3>Distribución Horaria de Aperturas y Cierres de Caja</h3>
-                                <div class="info-tooltip-wrapper tooltip-right">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="info-icon">
-                                        <circle cx="12" cy="12" r="10"></circle>
-                                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-                                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                                    </svg>
-                                    <div class="info-tooltip-text">
-                                        Analiza las horas exactas en las que los cajeros abren y cierran las sesiones de punto de venta, permitiendo controlar la puntualidad y los tiempos de arqueo.
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="chart-body chart-h-md">
-                                <canvas id="chart-session-hours"></canvas>
-                            </div>
-                        </div>
-                        
-                        <div class="glass-panel padded">
-                            <div class="section-header">
-                                <div>
-                                    <h2>Auditoría de Sesiones y Cierre de Cajas</h2>
-                                    <p class="subtitle">Análisis detallado de balances, retiros y descuadres para cada sesión</p>
-                                </div>
-                            </div>
-                            
-                            <div class="table-responsive">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Sesión ID</th>
-                                            <th>Caja (Punto de Venta)</th>
-                                            <th>Apertura / Cierre</th>
-                                            <th>Abierta por</th>
-                                            <th>Efectivo Apertura</th>
-                                            <th>Efectivo Esperado</th>
-                                            <th>Efectivo Contado</th>
-                                            <th>Diferencia</th>
-                                            <th>Total Vendido</th>
-                                            <th>Estado</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-if="sessionsData.length === 0">
-                                            <tr>
-                                                <td colspan="10" class="text-center text-muted">No se encontraron sesiones registradas en este período.</td>
-                                            </tr>
-                                        </t>
-                                        <t t-foreach="sessionsData" t-as="s" t-key="s_index + '-' + s.sesion_id">
-                                            <tr>
-                                                <td style="font-weight: 700; color: var(--text-primary);">
-                                                    <t t-esc="s.sesion_id"/> <span style="font-size:11px;color:var(--text-muted);font-weight:500;">(<t t-esc="s.sesion"/>)</span>
-                                                </td>
-                                                <td><t t-esc="s.punto_venta"/></td>
-                                                <td>
-                                                    <div style="font-size:12px;font-weight:600;">A: <t t-esc="formatDatetime(s.apertura)"/></div>
-                                                    <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">C: <t t-esc="formatDatetime(s.cierre)"/></div>
-                                                </td>
-                                                <td><t t-esc="s.abierta_por || 'Sistema'"/></td>
-                                                <td><t t-esc="formatCurrency(s.efectivo_apertura)"/></td>
-                                                <td><t t-esc="formatCurrency(s.efectivo_esperado)"/></td>
-                                                <td><t t-esc="formatCurrency(s.efectivo_contado)"/></td>
-                                                <td>
-                                                    <t t-if="s.estado_sesion !== 'closed'">
-                                                        <span class="text-muted">—</span>
-                                                    </t>
-                                                    <t t-elif="s.diferencia_caja &lt; 0">
-                                                        <span class="diff-negative"><t t-esc="formatCurrency(s.diferencia_caja)"/></span>
-                                                    </t>
-                                                    <t t-elif="s.diferencia_caja &gt; 0">
-                                                        <span class="diff-positive">+<t t-esc="formatCurrency(s.diferencia_caja)"/></span>
-                                                    </t>
-                                                    <t t-else="">
-                                                        <span class="diff-neutral">$0,00</span>
-                                                    </t>
-                                                </td>
-                                                <td style="font-weight: 600; color: var(--text-primary);"><t t-esc="formatCurrency(s.total_vendido)"/></td>
-                                                <td>
-                                                    <span t-att-class="'status-pill ' + s.estado_sesion">
-                                                        <t t-if="s.estado_sesion === 'closed'">Cerrada</t>
-                                                        <t t-elif="s.estado_sesion === 'opened'">Abierta</t>
-                                                        <t t-else="">En Cierre</t>
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </section>
-                    
-                    <!-- TAB: CUENTA CORRIENTE (customer_checking_account; no pasa por el POS) -->
-                    <section t-if="ccaData.available" t-att-class="'tab-pane ' + (state.activeTab === 'cca' ? 'active' : '')">
-                        <div class="kpi-grid">
-                            <div class="kpi-card shadow-glow green">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta"><span class="kpi-title">Total vendido</span></div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(ccaData.kpis.total)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Pendiente de cobro: <t t-esc="formatCurrency(ccaData.kpis.residual)"/></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="kpi-card shadow-glow blue">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta"><span class="kpi-title">Retiros</span></div>
-                                    <div class="kpi-value"><t t-esc="(ccaData.kpis.withdrawals || 0).toLocaleString()"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Promedio: <t t-esc="formatCurrency(ccaData.kpis.average)"/></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="kpi-card shadow-glow amber">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta"><span class="kpi-title">Recargo por financiación</span></div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(ccaData.kpis.surcharge)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Sobre productos por <t t-esc="formatCurrency(ccaData.kpis.sales)"/></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="kpi-card shadow-glow purple">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta"><span class="kpi-title">Margen bruto</span></div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(ccaData.kpis.gross_profit)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext"><t t-esc="ccaData.kpis.margin_percent"/>% · sobre el <t t-esc="ccaData.kpis.cost_coverage_percent"/>% de la venta con costo</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="glass-panel padded">
-                            <div class="section-header">
-                                <div>
-                                    <h2>Retiros en cuenta corriente</h2>
-                                    <p class="subtitle">Retiros confirmados del período. Los filtros de caja y cajero no aplican: no pasan por el POS.</p>
-                                </div>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Fecha</th>
-                                            <th>Retiro</th>
-                                            <th>Cliente</th>
-                                            <th>Total</th>
-                                            <th>Saldo</th>
-                                            <th>Estado</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr t-if="ccaData.withdrawals.length === 0">
-                                            <td colspan="6" class="text-center text-muted">No hay retiros confirmados en este período.</td>
-                                        </tr>
-                                        <tr t-foreach="ccaData.withdrawals" t-as="w" t-key="w_index + '-' + w.id">
-                                            <td><t t-esc="w.date.split('-').reverse().join('/')"/></td>
-                                            <td style="font-weight: 700; color: var(--text-primary);"><t t-esc="w.name"/></td>
-                                            <td><t t-esc="w.cliente"/></td>
-                                            <td style="font-weight: 600; color: var(--text-primary);"><t t-esc="formatCurrency(w.total)"/></td>
-                                            <td><t t-esc="formatCurrency(w.saldo)"/></td>
-                                            <td><t t-esc="ccaStateLabel(w.state)"/></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- TAB: VENTAS Y RENTABILIDAD -->
-                    <section t-att-class="'tab-pane ' + (state.activeTab === 'profitability' ? 'active' : '')">
-                        <div t-if="metricsData.kpis.total_orders &gt; 0"
-                             t-att-class="'cost-coverage-alert' + (metricsData.profitability.cost_coverage_percent &lt; 90 ? '' : ' ok')">
-                            <strong t-if="metricsData.profitability.cost_coverage_percent &lt; 90">Margen poco confiable: </strong>
-                            <t t-esc="metricsData.profitability.products_with_cost.toLocaleString()"/> de
-                            <t t-esc="metricsData.profitability.products_sold.toLocaleString()"/> productos vendidos
-                            (<t t-esc="metricsData.profitability.products_with_cost_percent"/>%) tienen costo cargado y suman el
-                            <t t-esc="metricsData.profitability.cost_coverage_percent"/>% de la venta.
-                            Esta pestaña sólo considera esos productos.
-                        </div>
-                        <!-- KPI Grid -->
-                        <div class="kpi-grid">
-                            <!-- Card 1: Utilidad Bruta -->
-                            <div class="kpi-card shadow-glow green">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Utilidad Bruta</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="formatCurrency(metricsData.profitability.gross_profit)"/></div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Costo total de venta: <t t-esc="formatCurrency(metricsData.profitability.total_cost)"/></span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Card 2: Margen Promedio % -->
-                            <div class="kpi-card shadow-glow purple">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Porcentaje de Margen Bruto</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <line x1="19" y1="5" x2="5" y2="19"></line>
-                                                <circle cx="6.5" cy="6.5" r="2.5"></circle>
-                                                <circle cx="17.5" cy="17.5" r="2.5"></circle>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="metricsData.profitability.margin_percent"/>%</div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Ganancia por peso vendido, descuentos incluidos</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Card 3: Ticket e Items Promedio -->
-                            <div class="kpi-card shadow-glow blue">
-                                <div class="kpi-card-inner">
-                                    <div class="kpi-meta">
-                                        <span class="kpi-title">Ticket e Items por Venta</span>
-                                        <div class="kpi-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="9" cy="21" r="1"></circle>
-                                                <circle cx="20" cy="21" r="1"></circle>
-                                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div class="kpi-value"><t t-esc="metricsData.profitability.unidades_por_ticket"/> uds</div>
-                                    <div class="kpi-footer">
-                                        <span class="kpi-subtext">Ticket promedio: <t t-esc="formatCurrency(metricsData.kpis.ticket_average)"/></span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Valor de la mercadería en stock (foto actual) -->
-                        <div class="glass-panel padded" style="margin-bottom: 20px;">
-                            <div class="section-header" style="margin-bottom: 20px;">
-                                <div>
-                                    <h2>Valor de la Mercadería en Stock</h2>
-                                    <p class="subtitle" style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Stock actual (no depende de las fechas, caja ni cajero) valuado al precio de venta de la lista de cada sucursal y al costo cargado</p>
-                                </div>
-                            </div>
-                            <div t-if="stockValueData.loaded and stockValueData.totals.products &gt; 0"
-                                 t-att-class="'cost-coverage-alert' + (stockValueData.totals.with_cost_percent &lt; 90 ? '' : ' ok')">
-                                <strong t-if="stockValueData.totals.with_cost_percent &lt; 90">Valor a costo incompleto: </strong>
-                                <t t-esc="stockValueData.totals.with_cost.toLocaleString()"/> de
-                                <t t-esc="stockValueData.totals.products.toLocaleString()"/> productos en stock
-                                (<t t-esc="stockValueData.totals.with_cost_percent"/>%) tienen costo cargado.
-                                El margen potencial sólo considera esos productos.
-                            </div>
-                            <div class="kpi-grid">
-                                <div class="kpi-card shadow-glow green">
-                                    <div class="kpi-card-inner">
-                                        <div class="kpi-meta"><span class="kpi-title">Stock a Precio de Venta</span></div>
-                                        <div class="kpi-value"><t t-esc="formatCurrency(stockValueData.totals.sale_value || 0)"/></div>
-                                        <div class="kpi-footer">
-                                            <span class="kpi-subtext"><t t-esc="(stockValueData.totals.qty || 0).toLocaleString()"/> unidades</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="kpi-card shadow-glow blue">
-                                    <div class="kpi-card-inner">
-                                        <div class="kpi-meta"><span class="kpi-title">Stock a Precio de Costo</span></div>
-                                        <div class="kpi-value"><t t-esc="formatCurrency(stockValueData.totals.cost_value || 0)"/></div>
-                                        <div class="kpi-footer">
-                                            <span class="kpi-subtext">Sólo productos con costo cargado</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="kpi-card shadow-glow purple">
-                                    <div class="kpi-card-inner">
-                                        <div class="kpi-meta"><span class="kpi-title">Margen Potencial</span></div>
-                                        <div class="kpi-value"><t t-esc="formatCurrency(stockValueData.totals.potential_margin || 0)"/></div>
-                                        <div class="kpi-footer">
-                                            <span class="kpi-subtext"><t t-esc="stockValueData.totals.potential_margin_percent || 0"/>% sobre la venta de los productos con costo</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="table-responsive">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Sucursal</th>
-                                            <th style="text-align: right;">Productos</th>
-                                            <th style="text-align: right;">Unidades</th>
-                                            <th style="text-align: right;">A Precio de Venta</th>
-                                            <th style="text-align: right;">A Precio de Costo</th>
-                                            <th style="text-align: right;">Con Costo</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr t-if="!stockValueData.rows.length">
-                                            <td colspan="6" class="text-center text-muted">
-                                                <t t-if="stockValueData.loaded">Sin stock para los filtros elegidos.</t>
-                                                <t t-else="">Cargando...</t>
-                                            </td>
-                                        </tr>
-                                        <t t-foreach="stockValueData.rows" t-as="r" t-key="r_index + '-' + r.company">
-                                            <tr>
-                                                <td style="font-weight: 700; color: var(--text-primary);"><t t-esc="r.company"/></td>
-                                                <td style="text-align: right;"><t t-esc="r.products.toLocaleString()"/></td>
-                                                <td style="text-align: right;"><t t-esc="r.qty.toLocaleString()"/></td>
-                                                <td style="text-align: right;"><t t-esc="formatCurrency(r.sale_value)"/></td>
-                                                <td style="text-align: right;"><t t-esc="formatCurrency(r.cost_value)"/></td>
-                                                <td style="text-align: right;"><t t-esc="r.with_cost.toLocaleString()"/> / <t t-esc="r.products.toLocaleString()"/></td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <!-- Product Profitability Table -->
-                        <div class="glass-panel padded" style="margin-bottom: 20px;">
-                            <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                                <div>
-                                    <h2>Análisis de Margen por Producto</h2>
-                                    <p class="subtitle" style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Unidades, costo y precio de venta por unidad, ventas, utilidad y porcentaje de margen por producto</p>
-                                </div>
-                                <div class="header-actions" style="display: flex; align-items: center; gap: 12px;">
-                                    <div class="nav-tabs" style="display: flex; gap: 4px;">
-                                        <button t-att-class="'nav-tab ' + (state.marginSign === 'positive' ? 'active' : '')"
-                                                t-on-click="() => this.setMarginSign('positive')">Margen Positivo</button>
-                                        <button t-att-class="'nav-tab ' + (state.marginSign === 'negative' ? 'active' : '')"
-                                                t-on-click="() => this.setMarginSign('negative')">Margen Negativo</button>
-                                    </div>
-                                    <select class="margin-sort-select" t-on-change="onMarginSortChange">
-                                        <option value="margin" t-att-selected="state.marginSort === 'margin'">Ordenar por Margen</option>
-                                        <option value="revenue" t-att-selected="state.marginSort === 'revenue'">Ordenar por Facturación</option>
-                                    </select>
-                                    <div class="search-box">
-                                        <input type="text" class="panel-search-input" placeholder="Filtrar producto..." t-att-value="state.profitabilitySearch" t-on-input="onProfitabilitySearchInput"/>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="table-responsive">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Producto</th>
-                                            <th class="text-right" style="text-align: right;">Unidades Vendidas</th>
-                                            <th class="text-right" style="text-align: right;">Costo</th>
-                                            <th class="text-right" style="text-align: right;">Precio de Venta</th>
-                                            <th class="text-right" style="text-align: right;">Ventas</th>
-                                            <th class="text-right" style="text-align: right;">Utilidad</th>
-                                            <th>% Margen</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-if="filteredProductMargins.length === 0">
-                                            <tr>
-                                                <td colspan="7" class="text-center text-muted">
-                                                    <t t-if="state.marginSign === 'negative'">Sin productos con margen negativo en este período.</t>
-                                                    <t t-else="">No se encontraron productos registrados.</t>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                        <t t-foreach="filteredProductMargins" t-as="p" t-key="p_index + '-' + p.producto">
-                                            <tr>
-                                                <td style="font-weight: 700; color: var(--text-primary);"><t t-esc="p.producto"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="p.total_qty"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(p.unit_cost)"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(p.unit_price)"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(p.net_revenue)"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(p.gross_profit)"/></td>
-                                                <td>
-                                                    <div class="margin-progress-wrapper" style="display: flex; align-items: center; gap: 10px;">
-                                                        <div class="margin-progress-container">
-                                                            <div t-att-class="'margin-progress-bar ' + (p.margin_percent &lt; 0 ? 'negative' : (p.margin_percent &gt; 50 ? 'high' : 'medium'))"
-                                                                 t-attf-style="width: {{Math.min(100, Math.abs(p.margin_percent))}}%; height: 100%; border-radius: 3px;"></div>
-                                                        </div>
-                                                        <span t-att-class="'margin-percent-text ' + (p.margin_percent &lt; 0 ? 'text-red font-bold' : '')" style="font-size: 12px; font-weight: 600; width: 45px; text-align: right;">
-                                                            <t t-esc="p.margin_percent"/>%
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <!-- Category Profitability Table -->
-                        <div class="glass-panel padded">
-                            <div class="section-header" style="margin-bottom: 20px;">
-                                <div>
-                                    <h2>Análisis de Margen por Categoría</h2>
-                                    <p class="subtitle" style="color: var(--text-secondary); font-size: 12px; margin-top: 4px;">Unidades, costo total, ventas, utilidad y porcentaje de margen por categoría</p>
-                                </div>
-                            </div>
-                            
-                            <div class="table-responsive">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Categoría</th>
-                                            <th class="text-right" style="text-align: right;">Unidades Vendidas</th>
-                                            <th class="text-right" style="text-align: right;">Costo Total</th>
-                                            <th class="text-right" style="text-align: right;">Ventas</th>
-                                            <th class="text-right" style="text-align: right;">Utilidad</th>
-                                            <th>% Margen</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-if="metricsData.profitability.category_margins.length === 0">
-                                            <tr>
-                                                <td colspan="6" class="text-center text-muted">No se encontraron categorías registradas.</td>
-                                            </tr>
-                                        </t>
-                                        <t t-foreach="metricsData.profitability.category_margins" t-as="c" t-key="c_index + '-' + c.categoria">
-                                            <tr>
-                                                <td style="font-weight: 700; color: var(--text-primary);"><t t-esc="c.categoria"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="c.total_qty"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(c.total_cost)"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(c.net_revenue)"/></td>
-                                                <td class="text-right" style="text-align: right;"><t t-esc="formatCurrency(c.gross_profit)"/></td>
-                                                <td>
-                                                    <div class="margin-progress-wrapper" style="display: flex; align-items: center; gap: 10px;">
-                                                        <div class="margin-progress-container">
-                                                            <div t-att-class="'margin-progress-bar ' + (c.margin_percent &lt; 0 ? 'negative' : (c.margin_percent &gt; 50 ? 'high' : 'medium'))"
-                                                                 t-attf-style="width: {{Math.min(100, Math.abs(c.margin_percent))}}%; height: 100%; border-radius: 3px;"></div>
-                                                        </div>
-                                                        <span t-att-class="'margin-percent-text ' + (c.margin_percent &lt; 0 ? 'text-red font-bold' : '')" style="font-size: 12px; font-weight: 600; width: 45px; text-align: right;">
-                                                            <t t-esc="c.margin_percent"/>%
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                    <section class="pmm-card pmm-pay" aria-labelledby="pmm-pay-h">
+                        <h2 id="pmm-pay-h">Medios de pago</h2>
+                        <table class="pmm-table">
+                            <thead><tr><th>Medio</th><th>Cobrado</th><th>%</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="paymentTop" t-as="r" t-key="r_index + '-' + r.name"><th scope="row" t-esc="r.name"/><td t-esc="r.value"/><td t-esc="r.pct"/></tr>
+                                <tr t-if="!paymentTop.length"><td colspan="3" class="pmm-muted">Sin cobros en el período.</td></tr>
+                            </tbody>
+                        </table>
                     </section>
                 </div>
+
+                <section class="pmm-card pmm-detail" aria-label="Detalle">
+                    <div class="pmm-tabs" role="tablist" aria-label="Detalle">
+                        <t t-foreach="tabs" t-as="tab" t-key="tab.id">
+                            <button type="button" role="tab" t-att-class="'pmm-tab' + (state.tab === tab.id ? ' on' : '')"
+                                    t-att-aria-selected="state.tab === tab.id ? 'true' : 'false'"
+                                    t-on-click="() => this.switchTab(tab.id)" t-esc="tab.label"/>
+                        </t>
+                    </div>
+
+                    <!-- Sucursales -->
+                    <div t-if="state.tab === 'suc'">
+                        <p class="pmm-note">Contra la cadena: cuánto mejor o peor le fue a la sucursal que al total (una fecha especial mueve a todas a la vez). Participación: qué parte de la venta de la cadena hizo cada semana, de la más vieja a la más nueva.</p>
+                        <div class="pmm-scroll">
+                            <table class="pmm-table">
+                                <thead><tr>
+                                    <th>Sucursal</th><th>Ventas</th><th>Variación</th><th>vs cadena</th><th>Unidades</th><th>Precio prom.</th>
+                                    <th>Margen</th><th>Ticket</th><th>Arqueo</th><th>Participación semanal</th>
+                                </tr></thead>
+                                <tbody>
+                                    <tr t-foreach="sucRows" t-as="r" t-key="r_index + '-' + r.key" t-att-class="r.selected ? 'pmm-selected' : ''">
+                                        <th scope="row"><button type="button" class="pmm-rowbtn" t-on-click="() => this.pickCompany(r.key)" t-att-title="'Filtrar todo por ' + r.name" t-esc="r.name"/></th>
+                                        <td t-esc="r.ventas"/>
+                                        <td t-att-class="'pmm-strong ' + r.d.cls" t-esc="r.d.text"/>
+                                        <td t-att-class="r.vc.cls" t-esc="r.vc.text"/>
+                                        <td t-att-class="r.du.cls" t-esc="r.du.text"/>
+                                        <td t-att-class="r.dp.cls" t-esc="r.dp.text"/>
+                                        <td t-esc="r.margin"/>
+                                        <td t-esc="r.ticket"/>
+                                        <td t-att-class="r.arqueoCls" t-esc="r.arqueo"/>
+                                        <td t-esc="r.share"/>
+                                    </tr>
+                                    <tr t-if="!sucRows.length"><td colspan="10" class="pmm-muted">No hay ventas con estos filtros.</td></tr>
+                                </tbody>
+                                <tfoot><tr>
+                                    <td>Total</td><td t-esc="sucTotal.ventas"/><td t-att-class="sucTotal.d.cls" t-esc="sucTotal.d.text"/><td>—</td>
+                                    <td t-att-class="sucTotal.du.cls" t-esc="sucTotal.du.text"/><td t-att-class="sucTotal.dp.cls" t-esc="sucTotal.dp.text"/>
+                                    <td t-esc="sucTotal.margin"/><td t-esc="sucTotal.ticket"/><td t-att-class="sucTotal.arqueoCls" t-esc="sucTotal.arqueo"/><td>100 %</td>
+                                </tr></tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Ventas -->
+                    <div t-if="state.tab === 'ven'" class="pmm-grid2">
+                        <div class="pmm-block">
+                            <h3 t-esc="evoHourly ? 'Evolución de ventas por hora' : 'Evolución de ventas por día'"/>
+                            <div class="pmm-scroll">
+                                <table class="pmm-table">
+                                    <thead><tr><th t-esc="evoHourly ? 'Hora' : 'Día'"/><th>Ventas</th><th class="pmm-barcol"><span class="pmm-sr">Proporción</span></th></tr></thead>
+                                    <tbody><tr t-foreach="evoRows" t-as="r" t-key="r_index + '-' + r.key"><th scope="row" t-esc="r.label"/><td t-esc="r.value"/><td class="pmm-barcol"><div class="pmm-bar" t-att-style="r.width"/></td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="pmm-block">
+                            <h3>Venta promedio por día de la semana</h3>
+                            <table class="pmm-table">
+                                <thead><tr><th>Día</th><th>Promedio</th><th class="pmm-barcol"><span class="pmm-sr">Proporción</span></th></tr></thead>
+                                <tbody><tr t-foreach="dowRows" t-as="r" t-key="r_index + '-' + r.key"><th scope="row" t-esc="r.label"/><td t-esc="r.value"/><td class="pmm-barcol"><div class="pmm-bar" t-att-style="r.width"/></td></tr></tbody>
+                            </table>
+                            <h3>Distribución horaria</h3>
+                            <table class="pmm-table">
+                                <thead><tr><th>Hora</th><th>Ventas</th><th>Tickets</th><th class="pmm-barcol"><span class="pmm-sr">Proporción</span></th></tr></thead>
+                                <tbody><tr t-foreach="hourRows" t-as="r" t-key="r_index + '-' + r.key"><th scope="row" t-esc="r.label"/><td t-esc="r.value"/><td t-esc="r.orders"/><td class="pmm-barcol"><div class="pmm-bar" t-att-style="r.width"/></td></tr></tbody>
+                            </table>
+                        </div>
+                        <div class="pmm-block">
+                            <h3>Ventas por caja</h3>
+                            <div class="pmm-scroll">
+                                <table class="pmm-table">
+                                    <thead><tr><th>Caja</th><th>Ventas</th><th>Tickets</th><th class="pmm-barcol"><span class="pmm-sr">Proporción</span></th></tr></thead>
+                                    <tbody><tr t-foreach="cajaRows" t-as="r" t-key="r_index + '-' + r.key"><th scope="row" t-esc="r.label"/><td t-esc="r.value"/><td t-esc="r.orders"/><td class="pmm-barcol"><div class="pmm-bar" t-att-style="r.width"/></td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="pmm-block">
+                            <h3>Todos los medios de pago</h3>
+                            <table class="pmm-table">
+                                <thead><tr><th>Medio</th><th>Cobrado</th><th>%</th></tr></thead>
+                                <tbody><tr t-foreach="paymentRows" t-as="r" t-key="r_index + '-' + r.name"><th scope="row" t-esc="r.name"/><td t-esc="r.value"/><td t-esc="r.pct"/></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Artículos -->
+                    <div t-if="state.tab === 'art'">
+                        <div class="pmm-toolbar">
+                            <div class="pmm-seg" role="group" aria-label="Orden">
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.artSort === 'revenue' ? ' on' : '')" t-on-click="() => this.set('artSort', 'revenue')">Por facturación</button>
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.artSort === 'units' ? ' on' : '')" t-on-click="() => this.set('artSort', 'units')">Por unidades</button>
+                            </div>
+                            <button type="button" class="pmm-btn" t-on-click="exportTopArticlesExcel">Exportar a Excel</button>
+                        </div>
+                        <div class="pmm-scroll">
+                            <table class="pmm-table">
+                                <thead><tr><th>#</th><th>Artículo</th><th>Categoría</th><th>Ventas</th><th>Unidades</th><th>Precio unit.</th><th>Margen</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="artRows" t-as="r" t-key="r.key">
+                                        <td class="pmm-muted" t-esc="r.pos"/><th scope="row" class="pmm-wrap" t-esc="r.name"/><td class="pmm-left pmm-muted" t-esc="r.category"/>
+                                        <td t-esc="r.value"/><td t-esc="r.units"/><td t-esc="r.unit"/><td t-att-class="r.marginCls" t-esc="r.margin"/>
+                                    </tr>
+                                    <tr t-if="!artRows.length"><td colspan="7" class="pmm-muted" t-esc="topArticlesData.loaded ? 'No hay artículos con estos filtros.' : 'Cargando...'"/></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pmm-toolbar pmm-sep">
+                            <h3>Margen por producto <span class="pmm-muted">· <t t-esc="k.ivaLabel"/>, sólo con costo cargado</span></h3>
+                            <div class="pmm-seg" role="group" aria-label="Margen">
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.marginSign === 'positive' ? ' on' : '')" t-on-click="() => this.set('marginSign', 'positive')">Más rentables</button>
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.marginSign === 'negative' ? ' on' : '')" t-on-click="() => this.set('marginSign', 'negative')">Fugas (margen negativo)</button>
+                            </div>
+                        </div>
+                        <div class="pmm-scroll">
+                            <table class="pmm-table">
+                                <thead><tr><th>Artículo</th><th>Unidades</th><th>Venta</th><th>Costo</th><th>Ganancia</th><th>Margen</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="marginRows" t-as="r" t-key="r.key">
+                                        <th scope="row" class="pmm-wrap" t-esc="r.name"/><td t-esc="r.qty"/><td t-esc="r.revenue"/><td t-esc="r.cost"/>
+                                        <td t-att-class="r.cls" t-esc="r.profit"/><td t-att-class="'pmm-strong ' + r.cls" t-esc="r.margin"/>
+                                    </tr>
+                                    <tr t-if="!marginRows.length"><td colspan="6" class="pmm-muted">No hay productos en esta lista para el período (se miran los 100 más vendidos con costo).</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Categorías -->
+                    <div t-if="state.tab === 'cat'" class="pmm-scroll">
+                        <table class="pmm-table">
+                            <thead><tr><th>Categoría</th><th>Ventas</th><th>Variación</th><th>vs cadena</th><th>Unidades</th><th>Precio prom.</th><th>Margen</th><th>Productos con costo</th><th>Venta con costo</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="catRows" t-as="r" t-key="r_index + '-' + r.key">
+                                    <th scope="row" t-esc="r.name"/><td t-esc="r.ventas"/><td t-att-class="'pmm-strong ' + r.d.cls" t-esc="r.d.text"/>
+                                    <td t-att-class="r.vc.cls" t-esc="r.vc.text"/><td t-att-class="r.du.cls" t-esc="r.du.text"/><td t-att-class="r.dp.cls" t-esc="r.dp.text"/>
+                                    <td t-att-class="r.marginCls" t-esc="r.margin"/><td t-esc="r.products"/><td t-att-class="r.covCls" t-esc="r.cov"/>
+                                </tr>
+                                <tr t-if="!catRows.length"><td colspan="9" class="pmm-muted">No hay ventas con estos filtros.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Márgenes y stock -->
+                    <div t-if="state.tab === 'mar'">
+                        <div class="pmm-minis pmm-pad">
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Ganancia bruta</span><strong t-esc="k.profit"/><span class="pmm-sub">sobre <t t-esc="k.costedSales"/> vendidos con costo</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Margen bruto</span><strong t-esc="k.margin"/><span t-att-class="'pmm-sub ' + k.marginDelta.cls" t-esc="k.marginDelta.text"/></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Cobertura de costo</span><strong t-esc="k.cov"/><span class="pmm-sub">de la venta · <t t-esc="k.prodCov"/> productos con costo</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Ticket e ítems</span><strong t-esc="k.ticket"/><span class="pmm-sub"><t t-esc="k.itemsPerTicket"/> ítems por ticket</span></div>
+                        </div>
+                        <h3 class="pmm-h3pad">Valor de la mercadería en stock <span class="pmm-muted">· foto de hoy, no depende del período</span></h3>
+                        <div class="pmm-minis pmm-pad">
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">A precio de venta</span><strong t-esc="stock.sale"/><span class="pmm-sub">con IVA · <t t-esc="stock.withPrice"/> productos con precio</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">A precio de costo</span><strong t-esc="stock.cost"/><span class="pmm-sub"><t t-esc="k.ivaLabel"/> · <t t-esc="stock.withCost"/> productos con costo (<t t-esc="stock.withCostPct"/>)</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Margen potencial</span><strong t-esc="stock.margin"/><span class="pmm-sub"><t t-esc="stock.marginPct"/> <t t-esc="k.ivaLabel"/>, sólo productos con costo</span></div>
+                        </div>
+                        <div class="pmm-scroll">
+                            <table class="pmm-table">
+                                <thead><tr><th>Sucursal</th><th>Productos</th><th>Unidades</th><th>A precio de venta</th><th>A costo</th><th>Productos con costo</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="stock.rows" t-as="r" t-key="r_index + '-' + r.key">
+                                        <th scope="row" t-esc="r.name"/><td t-esc="r.products"/><td t-esc="r.qty"/><td t-esc="r.sale"/><td t-esc="r.cost"/><td t-att-class="r.covCls" t-esc="r.cov"/>
+                                    </tr>
+                                    <tr t-if="!stock.rows.length"><td colspan="6" class="pmm-muted" t-esc="stockData.loaded ? 'Sin stock con estos filtros.' : 'Cargando...'"/></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Cajas -->
+                    <div t-if="state.tab === 'caj'">
+                        <div class="pmm-minis pmm-pad">
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Arqueo acumulado</span><strong t-att-class="sessionSummary.totalCls" t-esc="sessionSummary.total"/><span class="pmm-sub">contado menos esperado</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Sesiones cerradas</span><strong t-esc="sessionSummary.count"/><span class="pmm-sub"><t t-esc="sessionSummary.open"/> abiertas</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Con faltante</span><strong class="pmm-bad" t-esc="sessionSummary.short"/><span class="pmm-sub">de $1.000 o más</span></div>
+                            <div class="pmm-mini pmm-boxed"><span class="pmm-label">Con sobrante</span><strong t-esc="sessionSummary.over"/><span class="pmm-sub">de $1.000 o más</span></div>
+                        </div>
+                        <div class="pmm-toolbar">
+                            <h3>Auditoría de sesiones</h3>
+                            <div class="pmm-seg" role="group" aria-label="Orden de sesiones">
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.sesSort === 'worst' ? ' on' : '')" t-on-click="() => this.set('sesSort', 'worst')">Peores primero</button>
+                                <button type="button" t-att-class="'pmm-seg-btn' + (state.sesSort === 'recent' ? ' on' : '')" t-on-click="() => this.set('sesSort', 'recent')">Más recientes</button>
+                            </div>
+                        </div>
+                        <div class="pmm-scroll">
+                            <table class="pmm-table">
+                                <thead><tr><th>Sesión</th><th>Caja</th><th>Responsable</th><th>Apertura</th><th>Cierre</th><th>Ventas</th><th>Inicial</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="sessionRows" t-as="r" t-key="r.key">
+                                        <th scope="row" t-esc="r.name"/><td class="pmm-left" t-esc="r.pos"/><td class="pmm-left pmm-muted" t-esc="r.user"/>
+                                        <td t-esc="r.open"/><td t-esc="r.close"/><td t-esc="r.sold"/><td t-esc="r.start"/><td t-esc="r.expected"/><td t-esc="r.counted"/>
+                                        <td t-att-class="'pmm-strong ' + r.diffCls" t-esc="r.diff"/>
+                                    </tr>
+                                    <tr t-if="!sessionRows.length"><td colspan="10" class="pmm-muted">No hay sesiones en este período.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pmm-toolbar">
+                            <span class="pmm-muted">Se muestran <t t-esc="sessionRows.length"/> de <t t-esc="sessionsData.length"/> sesiones.</span>
+                            <button type="button" class="pmm-btn" t-if="sessionsData.length &gt; 25" t-on-click="() => this.set('sesAll', !state.sesAll)" t-esc="state.sesAll ? 'Mostrar menos' : 'Mostrar todas'"/>
+                        </div>
+                        <h3 class="pmm-h3pad pmm-sep">Horarios de apertura y cierre de caja</h3>
+                        <table class="pmm-table">
+                            <thead><tr><th>Hora</th><th>Aperturas</th><th>Cierres</th><th class="pmm-barcol">Aperturas</th><th class="pmm-barcol">Cierres</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="sessionHourRows" t-as="r" t-key="r.key">
+                                    <th scope="row" t-esc="r.label"/><td t-esc="r.a"/><td t-esc="r.c"/>
+                                    <td class="pmm-barcol"><div class="pmm-bar" t-att-style="r.wa"/></td><td class="pmm-barcol"><div class="pmm-bar alt" t-att-style="r.wc"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Cuenta corriente -->
+                    <div t-if="state.tab === 'cca'">
+                        <div t-if="!ccaData.available" class="pmm-pad pmm-narrow">
+                            <h3>Cuenta corriente</h3>
+                            <p>Ventas en cuenta corriente: retiros, total vendido, recargo por financiación, saldo pendiente y margen.</p>
+                            <p class="pmm-warn">Esta base no tiene instalado el módulo de cuenta corriente de clientes, así que no hay datos para mostrar.</p>
+                        </div>
+                        <t t-else="">
+                            <div class="pmm-minis pmm-pad">
+                                <div class="pmm-mini pmm-boxed"><span class="pmm-label">Total vendido</span><strong t-esc="money(ccaData.kpis.total)"/><span class="pmm-sub">Pendiente de cobro: <t t-esc="money(ccaData.kpis.residual)"/></span></div>
+                                <div class="pmm-mini pmm-boxed"><span class="pmm-label">Retiros</span><strong t-esc="num(ccaData.kpis.withdrawals)"/><span class="pmm-sub">Promedio: <t t-esc="money(ccaData.kpis.average)"/></span></div>
+                                <div class="pmm-mini pmm-boxed"><span class="pmm-label">Recargo por financiación</span><strong t-esc="money(ccaData.kpis.surcharge)"/><span class="pmm-sub">Sobre productos por <t t-esc="money(ccaData.kpis.sales)"/></span></div>
+                                <div class="pmm-mini pmm-boxed"><span class="pmm-label">Margen bruto</span><strong t-esc="money(ccaData.kpis.gross_profit)"/><span class="pmm-sub"><t t-esc="pct(ccaData.kpis.margin_percent)"/> · sobre el <t t-esc="pct(ccaData.kpis.cost_coverage_percent, 0)"/> de la venta con costo</span></div>
+                            </div>
+                            <p class="pmm-note">Retiros confirmados del período. Los filtros de caja y cajero no aplican: no pasan por el POS.</p>
+                            <div class="pmm-scroll">
+                                <table class="pmm-table">
+                                    <thead><tr><th>Fecha</th><th>Retiro</th><th>Cliente</th><th>Total</th><th>Saldo</th><th>Estado</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="ccaData.withdrawals" t-as="w" t-key="w_index + '-' + w.id">
+                                            <td class="pmm-left" t-esc="w.date.split('-').reverse().join('/')"/><th scope="row" t-esc="w.name"/><td class="pmm-left" t-esc="w.cliente"/>
+                                            <td t-esc="money(w.total)"/><td t-esc="money(w.saldo)"/><td t-esc="ccaStateLabel(w.state)"/>
+                                        </tr>
+                                        <tr t-if="!ccaData.withdrawals.length"><td colspan="6" class="pmm-muted">No hay retiros confirmados en este período.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                    </div>
+                </section>
+
+                <details class="pmm-card pmm-help">
+                    <summary>¿De dónde sale cada número?</summary>
+                    <ul>
+                        <li><strong>Ventas:</strong> lo cobrado en las cajas, con IVA, igual que el arqueo. Las devoluciones restan.</li>
+                        <li><strong>Margen bruto:</strong> venta menos el costo de la ficha, sólo en productos con costo cargado. Se calcula <t t-esc="k.ivaLabel"/> (se cambia en Ajustes › Métricas Gerenciales).</li>
+                        <li><strong>Comparación:</strong> hoy contra el mismo día de la semana anterior; la semana contra los 7 días anteriores; el mes en curso contra los mismos días del mes anterior; el mes anterior contra el mes entero de antes. Con fechas elegidas a mano, contra el período anterior de igual largo.</li>
+                        <li><strong>Contra la cadena:</strong> variación de la sucursal o categoría dividida por la variación del total.</li>
+                        <li><strong>Arqueo:</strong> efectivo contado al cerrar menos el esperado. Negativo = faltó plata.</li>
+                    </ul>
+                </details>
             </main>
         </div>
     </t>

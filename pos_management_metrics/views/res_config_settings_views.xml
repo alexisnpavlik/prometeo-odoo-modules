@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_pos_management_metrics" model="ir.ui.view">
+        <field name="name">res.config.settings.form.inherit.pos.management.metrics</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Métricas Gerenciales" string="Métricas Gerenciales" name="pos_management_metrics">
+                    <block title="Márgenes" name="pos_metrics_margins">
+                        <setting string="Cómo se calcula el margen"
+                                 help="Las ventas se muestran siempre con IVA (lo cobrado). El margen usa este modo en todo el tablero.">
+                            <field name="pos_metrics_margin_iva_mode" widget="radio"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

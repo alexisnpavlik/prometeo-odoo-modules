@@ -360,6 +360,7 @@ class PosMetricsController(http.Controller):
         query = f"""
             SELECT
                 SUM({revenue}) AS total_revenue,
+                SUM({revenue}) FILTER (WHERE po.amount_total >= 0) AS sales_revenue,
                 SUM(pol.qty) FILTER (WHERE {is_merchandise} AND po.amount_total >= 0) AS total_qty,
                 SUM({revenue}) FILTER (WHERE {is_merchandise}) AS products_revenue,
                 SUM({revenue}) FILTER (WHERE {is_merchandise} AND {unit_cost} > 0) AS costed_revenue,
@@ -390,6 +391,7 @@ class PosMetricsController(http.Controller):
 
         return {
             "total_revenue": float(res.get("total_revenue") or 0.0),
+            "sales_revenue": float(res.get("sales_revenue") or 0.0),
             "total_qty": float(res.get("total_qty") or 0.0),
             "costed_revenue": float(res.get("costed_revenue") or 0.0),
             "products_revenue": float(res.get("products_revenue") or 0.0),
@@ -401,9 +403,62 @@ class PosMetricsController(http.Controller):
             "total_orders": int(res.get("total_orders") or 0)
         }
 
-    def _get_group_trend(self, group_by, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross'):
+    MARGIN_MODE_PARAM = 'pos_management_metrics.margin_iva_mode'
+
+    def _margin_mode(self):
+        """Modo de IVA del margen, elegido en Ajustes: 'net' (responsable inscripto) o 'gross' (monotributo)."""
+        value = request.env['ir.config_parameter'].sudo().get_param(self.MARGIN_MODE_PARAM, 'net')
+        return 'gross' if value == 'gross' else 'net'
+
+    def _margin_summary(self, perf):
+        """Ganancia, margen y cobertura de costo a partir de _get_period_metrics.
+
+        El descuento global no se puede atribuir a un producto: se prorratea sobre la parte de la
+        venta que tiene costo cargado, la única que entra en el margen. Venta y costo siempre del
+        mismo lado del IVA (sep/2026: mezclarlos mostraba 47% contra 36% real).
+        """
+        costed = perf["costed_revenue"]
+        share = perf["global_discount"] * costed / perf["products_revenue"] if perf["products_revenue"] else 0.0
+        base = costed + share
+        profit = base - perf["total_cost"]
+        return {
+            "has_cost": base > 0,
+            "total_cost": round(perf["total_cost"], 2),
+            "gross_profit": round(profit, 2),
+            "margin_percent": round(profit / base * 100.0, 2) if base > 0 else 0.0,
+            "cost_coverage_percent": round(costed / perf["products_revenue"] * 100.0, 1) if perf["products_revenue"] > 0 else 0.0,
+            "costed_revenue": round(costed, 2),
+        }
+
+    def _parse_date(self, value):
+        """Fecha 'YYYY-MM-DD' o None si falta o es inválida (un valor raro no debe romper el SQL)."""
+        try:
+            return datetime.datetime.strptime(value, '%Y-%m-%d').date() if value else None
+        except (TypeError, ValueError):
+            return None
+
+    def _comparison_range(self, start_date, end_date, compare_start=None, compare_end=None):
+        """Período contra el que se compara: el que manda el dashboard o, si no, el anterior de igual largo.
+
+        Los días futuros del rango no cuentan (un "Este mes" a mitad de mes no se compara contra
+        un mes entero). Devuelve (inicio, fin, inicio_cmp, fin_cmp) como date, o None sin rango.
+        """
+        tz = self._get_timezone()
+        today = datetime.datetime.now(pytz.timezone(tz)).date()
+        end_dt = min(self._parse_date(end_date) or today, today)
+        start_dt = self._parse_date(start_date)
+        if not start_dt or start_dt > end_dt:
+            return None
+        prev_start, prev_end = self._parse_date(compare_start), self._parse_date(compare_end)
+        if not prev_start or not prev_end or prev_start > prev_end:
+            days = (end_dt - start_dt).days + 1
+            prev_start = start_dt - datetime.timedelta(days=days)
+            prev_end = start_dt - datetime.timedelta(days=1)
+        return start_dt, end_dt, prev_start, prev_end
+
+    def _get_group_trend(self, group_by, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross', compare_start=None, compare_end=None):
         """Facturación de cada sucursal (group_by='company') o categoría (group_by='category') en el
-        período contra el período anterior de igual largo.
+        período contra el período de comparación (el que elige el dashboard o el anterior de igual largo).
 
         La columna clave es la variación relativa al total: (1 + var. del grupo) / (1 + var. del total) - 1.
         Una fecha especial (Día del Niño, primavera) mueve a todos los grupos a la vez; medida contra
@@ -415,19 +470,21 @@ class PosMetricsController(http.Controller):
         non_merch = self._non_merchandise_sql()
         empty = {"rows": [], "chain_growth": None, "prev_start": None, "prev_end": None}
 
-        # Los días futuros del rango todavía no existen: contarlos alargaría el período anterior
-        today = datetime.datetime.now(pytz.timezone(tz)).date()
-        end_dt = min(datetime.datetime.strptime(end_date, '%Y-%m-%d').date(), today) if end_date else today
         # Sin fecha de inicio ("Todo") no hay período anterior: se comparan 4 semanas completas
-        if start_date:
-            start_dt = datetime.datetime.strptime(start_date, '%Y-%m-%d').date()
-        else:
-            start_dt = end_dt - datetime.timedelta(days=27)
-        if start_dt > end_dt:
+        if not start_date:
+            today = datetime.datetime.now(pytz.timezone(tz)).date()
+            end_dt = min(self._parse_date(end_date) or today, today)
+            start_date = (end_dt - datetime.timedelta(days=27)).strftime('%Y-%m-%d')
+        rng = self._comparison_range(start_date, end_date, compare_start, compare_end)
+        if not rng:
             return empty
+        start_dt, end_dt, prev_start, prev_end = rng
         days = (end_dt - start_dt).days + 1
-        prev_start = start_dt - datetime.timedelta(days=days)
-        prev_end = start_dt - datetime.timedelta(days=1)
+        # Participación semanal: bloques de 7 días hacia atrás desde el fin. Si el período de
+        # comparación es contiguo, la ventana abarca los dos (se ve el escalón); si no, sólo el actual.
+        contiguous = prev_end == start_dt - datetime.timedelta(days=1)
+        window_start = min(prev_start, start_dt)
+        share_start = prev_start if contiguous else start_dt
 
         if group_by == 'company':
             group_sql = "rc.name"
@@ -441,15 +498,13 @@ class PosMetricsController(http.Controller):
             extra = f" AND pp.id NOT IN {non_merch} AND ic.name IS NOT NULL AND LOWER(ic.name) NOT IN ('all', 'todos', 'all / saleable')"
 
         where_clause, params = self._build_where_clause(
-            prev_start.strftime('%Y-%m-%d'), end_dt.strftime('%Y-%m-%d'),
+            window_start.strftime('%Y-%m-%d'), end_dt.strftime('%Y-%m-%d'),
             pos, cashier, company, category, barcode
         )
-        local_ts = "(po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s)"
         query = f"""
             SELECT
                 {group_sql} AS grupo,
-                {local_ts}::date >= %s AS actual,
-                (%s::date - {local_ts}::date) / 7 AS bloque,
+                (po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s)::date AS dia,
                 SUM({self._revenue_sql(iva_mode)}) AS subtotal,
                 SUM(pol.qty) FILTER (WHERE pp.id NOT IN {non_merch}) AS unidades
             FROM pos_order_line pol
@@ -463,33 +518,39 @@ class PosMetricsController(http.Controller):
             LEFT JOIN res_company rc ON rc.id = po.company_id
             WHERE {where_clause} AND pol.product_id NOT IN {self._cca_payment_products_sql()}{extra}
         """
-        query_params = [tz, start_dt, end_dt, tz] + list(params)
+        query_params = [tz] + list(params)
         line_clauses, line_params = self._build_line_filters(category, barcode)
         query += "".join(f" AND {c}" for c in line_clauses)
         query_params.extend(line_params)
-        query += " GROUP BY 1, 2, 3"
+        query += " GROUP BY 1, 2"
         cr.execute(query, query_params)
 
         current, previous, units_cur, units_prev, group_weeks, chain_weeks = {}, {}, {}, {}, {}, {}
-        for grupo, actual, bloque, subtotal, unidades in cr.fetchall():
+        for grupo, dia, subtotal, unidades in cr.fetchall():
             subtotal = float(subtotal or 0.0)
             unidades = float(unidades or 0.0)
-            period, units = (current, units_cur) if actual else (previous, units_prev)
+            if start_dt <= dia <= end_dt:
+                period, units = current, units_cur
+            elif prev_start <= dia <= prev_end:
+                period, units = previous, units_prev
+            else:
+                continue
             period[grupo] = period.get(grupo, 0.0) + subtotal
             units[grupo] = units.get(grupo, 0.0) + unidades
-            weeks = group_weeks.setdefault(grupo, {})
-            weeks[bloque] = weeks.get(bloque, 0.0) + subtotal
-            chain_weeks[bloque] = chain_weeks.get(bloque, 0.0) + subtotal
+            if dia >= share_start:
+                bloque = (end_dt - dia).days // 7
+                weeks = group_weeks.setdefault(grupo, {})
+                weeks[bloque] = weeks.get(bloque, 0.0) + subtotal
+                chain_weeks[bloque] = chain_weeks.get(bloque, 0.0) + subtotal
 
         chain_current = sum(current.values())
         chain_previous = sum(previous.values())
         chain_ratio = chain_current / chain_previous if chain_previous > 0 else 0.0
 
         # La participación semanal distingue un escalón (cae una vez y se queda) de una tendencia.
-        # Bloques de 7 días contados hacia atrás desde el fin del período (0 = el último): todos
-        # tienen los mismos días de semana. El más viejo queda incompleto si el total no es múltiplo
-        # de 7 y se descarta: un bloque de un domingo daba 100% a la única sucursal abierta.
-        full_blocks = (2 * days) // 7
+        # El bloque más viejo queda incompleto si el total no es múltiplo de 7 y se descarta:
+        # un bloque de un domingo daba 100% a la única sucursal abierta.
+        full_blocks = ((end_dt - share_start).days + 1) // 7
         weeks = list(range(full_blocks - 1, -1, -1)) if full_blocks >= 3 else []
         rows = []
         for grupo in set(current) | set(previous):
@@ -515,16 +576,18 @@ class PosMetricsController(http.Controller):
             if group_by == 'company':
                 name = re.sub(r'^Sucursal\s+', '', name, flags=re.IGNORECASE)
             rows.append({
+                "key": grupo or '',
                 "name": name,
                 "revenue": round(cur, 2),
                 "prev_revenue": round(prev, 2),
+                "share_of_total": round(cur / chain_current * 100.0, 2) if chain_current > 0 else 0.0,
                 "growth": growth,
                 "vs_chain": vs_chain,
                 "units_growth": units_growth,
                 "price_growth": price_growth,
                 "small": small,
                 "share": [
-                    round(group_weeks[grupo].get(w, 0.0) / chain_weeks[w] * 100.0, 2) if chain_weeks.get(w, 0.0) > 0 else 0.0
+                    round(group_weeks.get(grupo, {}).get(w, 0.0) / chain_weeks[w] * 100.0, 2) if chain_weeks.get(w, 0.0) > 0 else 0.0
                     for w in weeks
                 ],
             })
@@ -537,6 +600,127 @@ class PosMetricsController(http.Controller):
             "prev_start": prev_start.strftime('%Y-%m-%d'),
             "prev_end": prev_end.strftime('%Y-%m-%d'),
         }
+
+    def _get_company_breakdown(self, start_date, end_date, pos, cashier, company, category, barcode, margin_mode):
+        """Margen, ticket, unidades, ventas con pérdida y arqueo de cada sucursal (tabla Sucursales y avisos).
+
+        Mismas reglas que los KPIs: margen sólo con costo cargado y descuento global prorrateado,
+        ticket sin devoluciones, arqueo de las sesiones cerradas en el período.
+        """
+        cr = request.env.cr
+        where_clause, params = self._build_where_clause(start_date, end_date, pos, cashier, company, category, barcode)
+        is_discount = f"pp.id IN {self._discount_products_sql()}"
+        is_merch = f"pp.id NOT IN {self._non_merchandise_sql()}"
+        unit_cost = "COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0)"
+        revenue = self._revenue_sql(margin_mode)
+        cost_factor = f" * (1 + {self.PURCHASE_RATE})" if margin_mode == 'gross' else ""
+        tax_join = self._tax_join_sql('pt.id', 'po.company_id') if margin_mode == 'gross' else ""
+        query = f"""
+            SELECT
+                rc.name AS empresa,
+                SUM(pol.price_subtotal_incl) FILTER (WHERE po.amount_total >= 0) AS sales_revenue,
+                COUNT(DISTINCT pol.order_id) FILTER (WHERE po.amount_total >= 0) AS orders,
+                SUM(pol.qty) FILTER (WHERE {is_merch} AND po.amount_total >= 0) AS qty,
+                SUM({revenue}) FILTER (WHERE {is_merch}) AS products_revenue,
+                SUM({revenue}) FILTER (WHERE {is_merch} AND {unit_cost} > 0) AS costed_revenue,
+                SUM(pol.qty * {unit_cost}{cost_factor}) FILTER (WHERE {is_merch} AND {unit_cost} > 0) AS total_cost,
+                SUM({revenue}) FILTER (WHERE {is_discount}) AS global_discount,
+                COUNT(*) FILTER (WHERE {is_merch} AND {unit_cost} > 0 AND pol.qty > 0
+                                 AND pol.qty * {unit_cost}{cost_factor} > {revenue}) AS neg_lines,
+                SUM(pol.qty * {unit_cost}{cost_factor} - {revenue}) FILTER (WHERE {is_merch} AND {unit_cost} > 0 AND pol.qty > 0
+                                 AND pol.qty * {unit_cost}{cost_factor} > {revenue}) AS neg_loss
+            FROM pos_order_line pol
+            JOIN pos_order po ON po.id = pol.order_id
+            JOIN pos_config pc ON pc.id = po.config_id
+            JOIN product_product pp ON pp.id = pol.product_id
+            JOIN product_template pt ON pt.id = pp.product_tmpl_id
+            {tax_join}
+            LEFT JOIN product_category ic ON ic.id = pt.categ_id
+            LEFT JOIN res_users ru ON ru.id = po.user_id
+            {self._employee_join('ru', 'po.company_id', 'emp')}
+            LEFT JOIN res_company rc ON rc.id = po.company_id
+            WHERE {where_clause} AND pol.product_id NOT IN {self._cca_payment_products_sql()}
+        """
+        params_list = list(params)
+        line_clauses, line_params = self._build_line_filters(category, barcode)
+        query += "".join(f" AND {c}" for c in line_clauses)
+        params_list.extend(line_params)
+        query += " GROUP BY rc.name"
+        cr.execute(query, params_list)
+        out = {}
+        for r in cr.dictfetchall():
+            products = float(r["products_revenue"] or 0.0)
+            costed = float(r["costed_revenue"] or 0.0)
+            cost = float(r["total_cost"] or 0.0)
+            share = float(r["global_discount"] or 0.0) * costed / products if products else 0.0
+            base = costed + share
+            orders = int(r["orders"] or 0)
+            out[r["empresa"]] = {
+                "margin_percent": round((base - cost) / base * 100.0, 2) if base > 0 else None,
+                "cost_coverage_percent": round(costed / products * 100.0, 1) if products > 0 else 0.0,
+                "ticket_average": round(float(r["sales_revenue"] or 0.0) / orders, 2) if orders else 0.0,
+                "orders": orders,
+                "qty": float(r["qty"] or 0.0),
+                "neg_lines": int(r["neg_lines"] or 0),
+                "neg_loss": round(float(r["neg_loss"] or 0.0), 2),
+                "cash_difference": 0.0,
+            }
+        # Arqueo de las sesiones cerradas en el período, por sucursal
+        cr.execute(*self._cash_difference_sql(start_date, end_date, pos, cashier, company, group_by_company=True))
+        for empresa, diff in cr.fetchall():
+            out.setdefault(empresa, {"margin_percent": None, "cost_coverage_percent": 0.0, "ticket_average": 0.0,
+                                     "orders": 0, "qty": 0.0, "neg_lines": 0, "neg_loss": 0.0})
+            out[empresa]["cash_difference"] = round(float(diff or 0.0), 2)
+        return out
+
+    def _cash_difference_sql(self, start_date, end_date, pos='all', cashier='all', company='all', group_by_company=False):
+        """Consulta de la diferencia de arqueo (contado menos esperado) de las sesiones cerradas en el período."""
+        tz = self._get_timezone()
+        select = "rc.name, " if group_by_company else ""
+        sql = f"""
+            SELECT {select}SUM(
+                ps.cash_register_balance_end_real
+                - ps.cash_register_balance_start
+                - COALESCE(cash.cobrado_efectivo, 0)
+                - ps.cash_real_transaction
+            ) AS total_diff
+            FROM pos_session ps
+            JOIN pos_config pc ON pc.id = ps.config_id
+            LEFT JOIN (
+                SELECT po.session_id, SUM(pay.amount) AS cobrado_efectivo
+                FROM pos_payment pay
+                JOIN pos_payment_method pm ON pm.id = pay.payment_method_id
+                JOIN pos_order po          ON po.id = pay.pos_order_id
+                WHERE pm.is_cash_count = TRUE
+                GROUP BY po.session_id
+            ) cash ON cash.session_id = ps.id
+            LEFT JOIN res_company rc ON rc.id = pc.company_id
+            LEFT JOIN res_users ru ON ru.id = ps.user_id
+            {self._employee_join('ru', 'pc.company_id', 'emp')}
+            WHERE ps.state = 'closed'
+              AND pc.company_id IN %s
+        """
+        params = [tuple(request.env.companies.ids)]
+        if start_date:
+            sql += " AND ps.stop_at >= (%s::timestamp AT TIME ZONE %s AT TIME ZONE 'UTC')"
+            params.extend([f"{start_date} 00:00:00", tz])
+        if end_date:
+            sql += " AND ps.stop_at <= (%s::timestamp AT TIME ZONE %s AT TIME ZONE 'UTC')"
+            params.extend([f"{end_date} 23:59:59", tz])
+        pos_configs = self._normalize_multi(pos)
+        if pos_configs:
+            sql += " AND pc.name IN %s"
+            params.append(pos_configs)
+        companies = self._normalize_multi(company)
+        if companies:
+            sql += " AND rc.name IN %s"
+            params.append(companies)
+        if cashier and cashier != 'all':
+            sql += " AND COALESCE(emp.name, ru.login) = %s"
+            params.append(cashier)
+        if group_by_company:
+            sql += " GROUP BY rc.name"
+        return sql, params
 
     def _get_cca_metrics(self, start_date=None, end_date=None, company='all', category='all', barcode='all', iva_mode='gross'):
         """Ventas en cuenta corriente (customer_checking_account): no pasan por el POS.
@@ -775,9 +959,13 @@ class PosMetricsController(http.Controller):
         }
 
     @http.route('/pos_management_metrics/metrics', type='json', auth='user')
-    def get_metrics(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross', **kwargs):
+    def get_metrics(self, start_date=None, end_date=None, pos='all', cashier='all', company='all', category='all', barcode='all', iva_mode='gross', compare_start=None, compare_end=None, **kwargs):
+        """Todo el tablero de un período. Las ventas van en el modo de IVA pedido (el dashboard pide
+        con IVA: lo cobrado); los márgenes, siempre en el modo de Ajustes (_margin_mode). compare_start /
+        compare_end fijan el período de comparación (si faltan: el anterior de igual largo)."""
         self._check_access()
         iva_mode = self._iva_mode(iva_mode)
+        margin_mode = self._margin_mode()
         revenue = self._revenue_sql(iva_mode)
         cr = request.env.cr
         tz = self._get_timezone()
@@ -830,11 +1018,15 @@ class PosMetricsController(http.Controller):
                 "sales_by_weekday": {"labels": [], "values": []},
                 "sales_by_hour": {"labels": [], "values": []}
             },
+            "comparison": None,
             "profitability": {
                 "product_margins": [],
                 "category_margins": [],
-                "mom_growth_revenue": 0.0,
-                "yoy_growth_revenue": 0.0,
+                "iva_mode": margin_mode,
+                "costed_revenue": 0.0,
+                "category_coverage": [],
+                "mom_growth_revenue": None,
+                "yoy_growth_revenue": None,
                 "unidades_por_ticket": 0.0,
                 "total_cost": 0.0,
                 "gross_profit": 0.0,
@@ -886,49 +1078,7 @@ class PosMetricsController(http.Controller):
         ticket_avg = sales_revenue / total_orders if total_orders > 0 else 0.0
 
         # 2. Diferencia de arqueo de caja (Sesiones) respetando las compañías permitidas
-        sessions_sql = f"""
-            SELECT SUM(
-                ps.cash_register_balance_end_real
-                - ps.cash_register_balance_start
-                - COALESCE(cash.cobrado_efectivo, 0)
-                - ps.cash_real_transaction
-            ) AS total_diff
-            FROM pos_session ps
-            JOIN pos_config pc ON pc.id = ps.config_id
-            LEFT JOIN (
-                SELECT po.session_id, SUM(pay.amount) AS cobrado_efectivo
-                FROM pos_payment pay
-                JOIN pos_payment_method pm ON pm.id = pay.payment_method_id
-                JOIN pos_order po          ON po.id = pay.pos_order_id
-                WHERE pm.is_cash_count = TRUE
-                GROUP BY po.session_id
-            ) cash ON cash.session_id = ps.id
-            LEFT JOIN res_company rc ON rc.id = pc.company_id
-            LEFT JOIN res_users ru ON ru.id = ps.user_id
-            {self._employee_join('ru', 'pc.company_id', 'emp')}
-            WHERE ps.state = 'closed'
-              AND pc.company_id IN %s
-        """
-        session_params = [allowed_companies]
-        if start_date:
-            sessions_sql += " AND ps.stop_at >= (%s::timestamp AT TIME ZONE %s AT TIME ZONE 'UTC')"
-            session_params.extend([f"{start_date} 00:00:00", tz])
-        if end_date:
-            sessions_sql += " AND ps.stop_at <= (%s::timestamp AT TIME ZONE %s AT TIME ZONE 'UTC')"
-            session_params.extend([f"{end_date} 23:59:59", tz])
-        session_pos = self._normalize_multi(pos)
-        if session_pos:
-            sessions_sql += " AND pc.name IN %s"
-            session_params.append(session_pos)
-        session_companies = self._normalize_multi(company)
-        if session_companies:
-            sessions_sql += " AND rc.name IN %s"
-            session_params.append(session_companies)
-        if cashier and cashier != 'all':
-            sessions_sql += " AND COALESCE(emp.name, ru.login) = %s"
-            session_params.append(cashier)
-
-        cr.execute(sessions_sql, session_params)
+        cr.execute(*self._cash_difference_sql(start_date, end_date, pos, cashier, company))
         diff_row = cr.fetchone()
         cash_diff = float(diff_row[0]) if diff_row and diff_row[0] is not None else 0.0
 
@@ -1052,7 +1202,8 @@ class PosMetricsController(http.Controller):
         pos_query = f"""
             SELECT
                 pc.name AS punto_venta,
-                SUM({revenue}) AS subtotal
+                SUM({revenue}) AS subtotal,
+                COUNT(DISTINCT pol.order_id) FILTER (WHERE po.amount_total >= 0) AS ordenes
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN pos_config pc ON pc.id = po.config_id
@@ -1073,7 +1224,8 @@ class PosMetricsController(http.Controller):
         pos_rows = cr.fetchall()
         sales_by_pos = {
             "labels": [r[0] for r in pos_rows],
-            "values": [round(float(r[1]), 2) for r in pos_rows]
+            "values": [round(float(r[1]), 2) for r in pos_rows],
+            "orders": [int(r[2] or 0) for r in pos_rows]
         }
 
         # 5. Métodos de Pago
@@ -1094,8 +1246,8 @@ class PosMetricsController(http.Controller):
         }
 
         # 5b. Tendencia por sucursal y por categoría contra el total
-        company_trend = self._get_group_trend('company', start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
-        category_trend = self._get_group_trend('category', start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
+        company_trend = self._get_group_trend('company', start_date, end_date, pos, cashier, company, category, barcode, iva_mode, compare_start, compare_end)
+        category_trend = self._get_group_trend('category', start_date, end_date, pos, cashier, company, category, barcode, iva_mode, compare_start, compare_end)
 
         # 6. Top 10 Productos
         prod_query = f"""
@@ -1212,7 +1364,8 @@ class PosMetricsController(http.Controller):
         hour_query = f"""
             SELECT
                 EXTRACT(hour FROM (po.date_order AT TIME ZONE 'UTC' AT TIME ZONE %s))::integer AS hora,
-                SUM({revenue}) AS subtotal
+                SUM({revenue}) AS subtotal,
+                COUNT(DISTINCT pol.order_id) FILTER (WHERE po.amount_total >= 0) AS ordenes
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN product_product pp ON pp.id = pol.product_id
@@ -1229,98 +1382,79 @@ class PosMetricsController(http.Controller):
             ORDER BY hora
         """
         cr.execute(hour_query, hour_params)
-        hour_data = {r[0]: float(r[1]) for r in cr.fetchall()}
+        hour_rows = cr.fetchall()
+        hour_data = {r[0]: float(r[1]) for r in hour_rows}
+        hour_orders = {r[0]: int(r[2] or 0) for r in hour_rows}
         sales_by_hour = {
             "labels": [f"{h}:00" for h in range(24)],
-            "values": [round(hour_data.get(h, 0.0), 2) for h in range(24)]
+            "values": [round(hour_data.get(h, 0.0), 2) for h in range(24)],
+            "orders": [hour_orders.get(h, 0) for h in range(24)]
         }
 
-        # --- Rentabilidad (Nueva Pestaña) ---
-        mom_growth_revenue = 0.0
-        yoy_growth_revenue = 0.0
-        units_per_ticket = 0.0
-        total_cost = 0.0
-        gross_profit = 0.0
-        margin_percent = 0.0
+        # --- Rentabilidad y comparación ---
+        # Ventas, descuentos y unidades en el modo de IVA pedido; margen en el de Ajustes
+        sales_perf = self._get_period_metrics(start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
+        current_perf = sales_perf if margin_mode == iva_mode else self._get_period_metrics(
+            start_date, end_date, pos, cashier, company, category, barcode, margin_mode)
+        gross = margin_mode == 'gross'
+        summary = self._margin_summary(current_perf)
+        total_cost = summary["total_cost"]
+        gross_profit = summary["gross_profit"]
+        margin_percent = summary["margin_percent"]
+        cost_coverage_percent = summary["cost_coverage_percent"]
 
-        # Obtener métricas del período actual completo para KPI base
-        current_perf = self._get_period_metrics(start_date, end_date, pos, cashier, company, category, barcode, iva_mode)
-        gross = iva_mode == 'gross'
-        total_cost = round(current_perf["total_cost"], 2)
-        # El descuento global no se puede atribuir a un producto: se prorratea sobre la parte
-        # de la venta que tiene costo cargado, la única que entra en el margen.
-        # Venta y costo siempre del mismo lado del IVA: restar el costo sin IVA de la venta con IVA
-        # inflaba el margen (sep/2026: 47% mostrado contra 36% real). 'net' sirve a un responsable
-        # inscripto; 'gross' (precio final contra costo + IVA de compra) a monotributo/exento.
-        costed_revenue = current_perf["costed_revenue"]
-        discount_share = 0.0
-        if current_perf["products_revenue"]:
-            discount_share = current_perf["global_discount"] * costed_revenue / current_perf["products_revenue"]
-        margin_base = costed_revenue + discount_share
-        gross_profit = round(margin_base - current_perf["total_cost"], 2)
-        if margin_base > 0:
-            margin_percent = round((gross_profit / margin_base) * 100.0, 2)
-        # Qué parte de la venta de productos tiene costo cargado: el margen sólo habla de esa parte
-        cost_coverage_percent = 0.0
-        if current_perf["products_revenue"] > 0:
-            cost_coverage_percent = round(costed_revenue / current_perf["products_revenue"] * 100.0, 1)
-
-        discount_total = current_perf["line_discount"] - current_perf["global_discount"]
-        gross_sales = current_perf["total_revenue"] + discount_total
+        discount_total = sales_perf["line_discount"] - sales_perf["global_discount"]
+        gross_sales = sales_perf["total_revenue"] + discount_total
         kpis["discount_total"] = round(discount_total, 2)
-        kpis["discount_global"] = round(-current_perf["global_discount"], 2)
-        kpis["discount_line"] = round(current_perf["line_discount"], 2)
+        kpis["discount_global"] = round(-sales_perf["global_discount"], 2)
+        kpis["discount_line"] = round(sales_perf["line_discount"], 2)
         kpis["discount_percent"] = round(discount_total / gross_sales * 100.0, 2) if gross_sales > 0 else 0.0
-        surcharge_total = current_perf["surcharge_total"]
+        surcharge_total = sales_perf["surcharge_total"]
         kpis["surcharge_total"] = round(surcharge_total, 2)
-        kpis["surcharge_percent"] = round(surcharge_total / current_perf["total_revenue"] * 100.0, 2) if current_perf["total_revenue"] > 0 else 0.0
-        if current_perf["total_orders"] > 0:
-            units_per_ticket = round(current_perf["total_qty"] / current_perf["total_orders"], 2)
+        kpis["surcharge_percent"] = round(surcharge_total / sales_perf["total_revenue"] * 100.0, 2) if sales_perf["total_revenue"] > 0 else 0.0
+        kpis["total_qty"] = round(sales_perf["total_qty"], 2)
+        units_per_ticket = round(sales_perf["total_qty"] / sales_perf["total_orders"], 2) if sales_perf["total_orders"] > 0 else 0.0
 
-        # Crecimiento MoM / YoY: con rango → ese rango; sin rango → último mes calendario como base
-        try:
-            if start_date and end_date:
-                start_dt = datetime.datetime.strptime(start_date, '%Y-%m-%d').date()
-                end_dt = datetime.datetime.strptime(end_date, '%Y-%m-%d').date()
-                base_perf = current_perf
-            else:
-                today = datetime.date.today()
-                end_dt = today.replace(day=1) - datetime.timedelta(days=1)
-                start_dt = end_dt.replace(day=1)
-                base_perf = self._get_period_metrics(
-                    start_dt.strftime('%Y-%m-%d'), end_dt.strftime('%Y-%m-%d'),
-                    pos, cashier, company, category, barcode, iva_mode
-                )
-
-            delta = (end_dt - start_dt).days + 1
-            mom_start = (start_dt - datetime.timedelta(days=delta)).strftime('%Y-%m-%d')
-            mom_end = (start_dt - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
+        # Período de comparación (el del dashboard o el anterior de igual largo) y mismo período del año pasado.
+        # Sin datos en el período de referencia el crecimiento es None ("sin datos"), nunca un +100% inventado.
+        comparison = None
+        mom_growth_revenue = None
+        yoy_growth_revenue = None
+        rng = self._comparison_range(start_date, end_date, compare_start, compare_end)
+        if rng:
+            start_dt, end_dt, prev_start, prev_end = rng
+            fmt = lambda d: d.strftime('%Y-%m-%d')
+            prev_sales = self._get_period_metrics(fmt(prev_start), fmt(prev_end), pos, cashier, company, category, barcode, iva_mode)
+            prev_margin = prev_sales if margin_mode == iva_mode else self._get_period_metrics(
+                fmt(prev_start), fmt(prev_end), pos, cashier, company, category, barcode, margin_mode)
+            prev_summary = self._margin_summary(prev_margin)
+            comparison = {
+                "start": fmt(prev_start),
+                "end": fmt(prev_end),
+                "total_revenue": round(prev_sales["total_revenue"], 2),
+                "total_orders": prev_sales["total_orders"],
+                "ticket_average": round(prev_sales["sales_revenue"] / prev_sales["total_orders"], 2) if prev_sales["total_orders"] else 0.0,
+                "total_qty": round(prev_sales["total_qty"], 2),
+                "margin_percent": prev_summary["margin_percent"] if prev_summary["has_cost"] else None,
+                "cost_coverage_percent": prev_summary["cost_coverage_percent"],
+            }
+            if prev_sales["total_revenue"] > 0:
+                mom_growth_revenue = round((sales_perf["total_revenue"] / prev_sales["total_revenue"] - 1) * 100.0, 2)
             try:
-                yoy_start = start_dt.replace(year=start_dt.year - 1).strftime('%Y-%m-%d')
+                yoy_start, yoy_end = start_dt.replace(year=start_dt.year - 1), end_dt.replace(year=end_dt.year - 1)
             except ValueError:
-                yoy_start = (start_dt - datetime.timedelta(days=365)).strftime('%Y-%m-%d')
-            try:
-                yoy_end = end_dt.replace(year=end_dt.year - 1).strftime('%Y-%m-%d')
-            except ValueError:
-                yoy_end = (end_dt - datetime.timedelta(days=365)).strftime('%Y-%m-%d')
-
-            mom_perf = self._get_period_metrics(mom_start, mom_end, pos, cashier, company, category, barcode, iva_mode)
-            yoy_perf = self._get_period_metrics(yoy_start, yoy_end, pos, cashier, company, category, barcode, iva_mode)
-
-            if mom_perf["total_revenue"] > 0:
-                mom_growth_revenue = round(((base_perf["total_revenue"] - mom_perf["total_revenue"]) / mom_perf["total_revenue"]) * 100.0, 2)
-            else:
-                mom_growth_revenue = 100.0 if base_perf["total_revenue"] > 0 else 0.0
-
+                yoy_start, yoy_end = start_dt - datetime.timedelta(days=365), end_dt - datetime.timedelta(days=365)
+            yoy_perf = self._get_period_metrics(fmt(yoy_start), fmt(yoy_end), pos, cashier, company, category, barcode, iva_mode)
             if yoy_perf["total_revenue"] > 0:
-                yoy_growth_revenue = round(((base_perf["total_revenue"] - yoy_perf["total_revenue"]) / yoy_perf["total_revenue"]) * 100.0, 2)
-            else:
-                yoy_growth_revenue = 100.0 if base_perf["total_revenue"] > 0 else 0.0
-        except (ValueError, KeyError, TypeError) as e:
-            _logger.error(f"Error calculating MoM/YoY growth: {e}")
+                yoy_growth_revenue = round((sales_perf["total_revenue"] / yoy_perf["total_revenue"] - 1) * 100.0, 2)
+
+        # Desglose por sucursal para la tabla Sucursales y los avisos
+        breakdown = self._get_company_breakdown(start_date, end_date, pos, cashier, company, category, barcode, margin_mode)
+        for row in company_trend["rows"]:
+            row.update(breakdown.get(row["key"], {}))
 
         # 10. Margen de ganancia por producto (net_revenue = venta del lado del IVA elegido)
-        margin_revenue_sql = revenue
+        margin_revenue_sql = self._revenue_sql(margin_mode)
         tax_join = self._tax_join_sql('pt.id', 'po.company_id') if gross else ""
         margin_cost_sql = "COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0)"
         if gross:
@@ -1416,8 +1550,8 @@ class PosMetricsController(http.Controller):
                 COALESCE(ic.name, 'Sin categoría') AS categoria,
                 COUNT(DISTINCT pp.id) AS productos,
                 COUNT(DISTINCT pp.id) FILTER (WHERE COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0) > 0) AS productos_con_costo,
-                SUM({revenue}) AS venta,
-                SUM({revenue}) FILTER (WHERE COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0) > 0) AS venta_con_costo
+                SUM({margin_revenue_sql}) AS venta,
+                SUM({margin_revenue_sql}) FILTER (WHERE COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0) > 0) AS venta_con_costo
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN pos_config pc ON pc.id = po.config_id
@@ -1473,8 +1607,11 @@ class PosMetricsController(http.Controller):
                 "sales_by_weekday": sales_by_weekday,
                 "sales_by_hour": sales_by_hour
             },
+            "comparison": comparison,
             "profitability": {
-                "iva_mode": iva_mode,
+                "iva_mode": margin_mode,
+                "costed_revenue": summary["costed_revenue"],
+                "category_coverage": category_coverage,
                 "product_margins": product_margins,
                 "category_margins": category_margins,
                 "mom_growth_revenue": mom_growth_revenue,
@@ -1608,18 +1745,27 @@ class PosMetricsController(http.Controller):
 
         where_clause, params = self._build_where_clause(start_date, end_date, pos, cashier, company, category, barcode)
         non_merch = self._non_merchandise_sql()
+        # Margen del artículo en el modo de Ajustes, sólo con costo cargado (igual que la pestaña Márgenes)
+        margin_mode = self._margin_mode()
+        unit_cost = "COALESCE((pp.standard_price->>(po.company_id::text))::numeric, 0.0)"
+        margin_revenue = self._revenue_sql(margin_mode)
+        cost_factor = f" * (1 + {self.PURCHASE_RATE})" if margin_mode == 'gross' else ""
+        tax_join = self._tax_join_sql('pt.id', 'po.company_id') if margin_mode == 'gross' else ""
 
         query = f"""
             SELECT
                 COALESCE(pt.name->>%s, pt.name->>'en_US') AS producto,
                 COALESCE(ic.name, 'Sin categoría')        AS categoria,
                 SUM({self._revenue_sql(iva_mode)}) AS facturacion,
-                SUM(pol.qty)                              AS unidades
+                SUM(pol.qty)                              AS unidades,
+                SUM({margin_revenue}) FILTER (WHERE {unit_cost} > 0) AS venta_con_costo,
+                SUM(pol.qty * {unit_cost}{cost_factor}) FILTER (WHERE {unit_cost} > 0) AS costo
             FROM pos_order_line pol
             JOIN pos_order po ON po.id = pol.order_id
             JOIN pos_config pc ON pc.id = po.config_id
             JOIN product_product pp ON pp.id = pol.product_id
             JOIN product_template pt ON pt.id = pp.product_tmpl_id
+            {tax_join}
             LEFT JOIN product_category ic ON ic.id = pt.categ_id
             LEFT JOIN res_users ru ON ru.id = po.user_id
             {self._employee_join('ru', 'po.company_id', 'emp')}
@@ -1642,6 +1788,7 @@ class PosMetricsController(http.Controller):
                 "facturacion": float(r["facturacion"] or 0.0),
                 "unidades": float(r["unidades"] or 0.0),
                 "precio_unitario": round(float(r["facturacion"] or 0.0) / float(r["unidades"]), 2) if r["unidades"] else 0.0,
+                "margen": round((1 - float(r["costo"]) / float(r["venta_con_costo"])) * 100.0, 1) if r["venta_con_costo"] else None,
             }
             for r in cr.dictfetchall()
         ]

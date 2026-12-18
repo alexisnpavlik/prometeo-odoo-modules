@@ -1842,3 +1842,173 @@
     grid-template-columns: 1fr 1fr;
     gap: 6px;
 }
+
+/* =============================================================
+   Rediseño (dic/2026): inicio con 3 preguntas, "Para atender" y
+   detalle en tablas. Todo bajo .pmm, dentro del wrapper propio.
+   ============================================================= */
+.pos-dashboard-wrap {
+    --pmm-good: #34d399;
+    --pmm-bad: #f87171;
+    --pmm-warn: #fbbf24;
+    --pmm-warn-bg: rgba(251, 191, 36, 0.12);
+    --pmm-crit-bg: rgba(248, 113, 113, 0.14);
+    --pmm-accent: #60a5fa;
+    --pmm-card: #111827;
+    --pmm-head: #0e131f;
+    --pmm-line: rgba(255, 255, 255, 0.08);
+}
+.pos-dashboard-wrap.theme-light {
+    --pmm-good: #067647;
+    --pmm-bad: #b42318;
+    --pmm-warn: #93370d;
+    --pmm-warn-bg: #fffaeb;
+    --pmm-crit-bg: #fef3f2;
+    --pmm-accent: #1d4ed8;
+    --pmm-card: #ffffff;
+    --pmm-head: #f1f5f9;
+    --pmm-line: #e5e7eb;
+    background-color: #f4f5f7;
+    background-image: none;
+}
+
+/* Filtros plegables también en escritorio: el tablero arranca a pantalla completa */
+@media (min-width: 993px) {
+    .pos-dashboard-wrap:not(.filters-open) .sidebar { display: none; }
+}
+
+.pos-dashboard-wrap .main-content.pmm {
+    height: 100%;
+    overflow-y: auto;
+    padding: 24px clamp(14px, 2.5vw, 36px) 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    font-size: 14px;
+}
+.pos-dashboard-wrap .pmm > * { flex: 0 0 auto; }
+.pos-dashboard-wrap .pmm h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm-header { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
+.pos-dashboard-wrap .pmm-title p { margin: 4px 0 0; color: var(--text-secondary); }
+.pos-dashboard-wrap .pmm-sync { color: var(--text-muted); }
+.pos-dashboard-wrap .pmm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.pos-dashboard-wrap .pmm-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--pmm-line); }
+.pos-dashboard-wrap .pmm-seg-btn {
+    border: none; border-radius: 7px; padding: 8px 14px; min-height: 40px; font: inherit; font-weight: 600;
+    background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.pos-dashboard-wrap .pmm-seg-btn.on { background: var(--pmm-card); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
+.pos-dashboard-wrap .pmm-btn {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--pmm-line); background: var(--pmm-card); color: var(--text-primary); font: inherit; font-weight: 600; cursor: pointer;
+}
+.pos-dashboard-wrap .pmm-btn svg { width: 16px; height: 16px; }
+.pos-dashboard-wrap .pmm-btn.pmm-icon { padding: 8px 11px; }
+.pos-dashboard-wrap .pmm-btn.pmm-link { color: var(--pmm-accent); }
+.pos-dashboard-wrap .pmm-btn:hover, .pos-dashboard-wrap .pmm-seg-btn:hover { filter: brightness(0.97); }
+.pos-dashboard-wrap .pmm button:focus-visible { outline: 2px solid var(--pmm-accent); outline-offset: 2px; }
+.pos-dashboard-wrap .pmm-spin { animation: pmm-spin 1s linear infinite; }
+@keyframes pmm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pos-dashboard-wrap .pmm-spin { animation: none; } }
+
+.pos-dashboard-wrap .pmm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pos-dashboard-wrap .pmm-chip {
+    border: 1px solid var(--pmm-accent); background: transparent; color: var(--pmm-accent); border-radius: 999px;
+    padding: 6px 12px; min-height: 32px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.pos-dashboard-wrap .pmm-hint { margin: 0; color: var(--text-muted); }
+
+.pos-dashboard-wrap .pmm-card { background: var(--pmm-card); border: 1px solid var(--pmm-line); border-radius: 14px; }
+.pos-dashboard-wrap .pmm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.pos-dashboard-wrap .pmm-kpi { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+.pos-dashboard-wrap .pmm-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.pos-dashboard-wrap .pmm-big { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm-delta { font-weight: 600; }
+.pos-dashboard-wrap .pmm-sub { font-size: 13px; color: var(--text-muted); }
+.pos-dashboard-wrap .pmm-warnbox { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--pmm-warn); background: var(--pmm-warn-bg); border-radius: 8px; padding: 8px 10px; }
+.pos-dashboard-wrap .pmm-warnbox svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+
+.pos-dashboard-wrap .pmm-minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.pos-dashboard-wrap .pmm-mini { padding: 12px 16px; display: flex; flex-direction: column; gap: 3px; }
+.pos-dashboard-wrap .pmm-mini strong { font-size: 19px; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm-boxed { border: 1px solid var(--pmm-line); border-radius: 12px; }
+.pos-dashboard-wrap .pmm-pad { padding: 16px; }
+
+.pos-dashboard-wrap .pmm-good { color: var(--pmm-good) !important; }
+.pos-dashboard-wrap .pmm-bad { color: var(--pmm-bad) !important; }
+.pos-dashboard-wrap .pmm-muted { color: var(--text-muted); }
+.pos-dashboard-wrap .pmm-warn { color: var(--pmm-warn); }
+.pos-dashboard-wrap .pmm-strong { font-weight: 600; }
+
+.pos-dashboard-wrap .pmm-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.pos-dashboard-wrap .pmm-alerts { flex: 2 1 480px; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.pos-dashboard-wrap .pmm-pay { flex: 1 1 300px; min-width: 0; overflow: hidden; }
+.pos-dashboard-wrap .pmm-pay h2 { padding: 16px 16px 8px; }
+.pos-dashboard-wrap .pmm-empty { margin: 0; }
+.pos-dashboard-wrap .pmm-alert { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px solid var(--pmm-line); padding-top: 12px; }
+.pos-dashboard-wrap .pmm-alert-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pos-dashboard-wrap .pmm-alert-text strong { color: var(--text-primary); font-size: 15px; }
+.pos-dashboard-wrap .pmm-alert-text span { color: var(--text-secondary); font-size: 13px; }
+.pos-dashboard-wrap .pmm-level { flex: none; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.pos-dashboard-wrap .pmm-level svg { width: 14px; height: 14px; }
+.pos-dashboard-wrap .pmm-level.crit { background: var(--pmm-crit-bg); color: var(--pmm-bad); }
+.pos-dashboard-wrap .pmm-level.warn { background: var(--pmm-warn-bg); color: var(--pmm-warn); }
+
+.pos-dashboard-wrap .pmm-detail { overflow: hidden; }
+.pos-dashboard-wrap .pmm-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--pmm-line); }
+.pos-dashboard-wrap .pmm-tab {
+    border: none; background: transparent; padding: 10px 12px; min-height: 44px; font: inherit; font-weight: 600;
+    color: var(--text-secondary); border-bottom: 2px solid transparent; cursor: pointer;
+}
+.pos-dashboard-wrap .pmm-tab.on { color: var(--pmm-accent); border-bottom-color: var(--pmm-accent); }
+.pos-dashboard-wrap .pmm-note { margin: 0; padding: 14px 16px 6px; font-size: 13px; color: var(--text-secondary); }
+.pos-dashboard-wrap .pmm-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 14px 16px; }
+.pos-dashboard-wrap .pmm-sep { border-top: 1px solid var(--pmm-line); }
+.pos-dashboard-wrap .pmm-h3pad { padding: 16px 16px 4px; }
+.pos-dashboard-wrap .pmm-narrow { max-width: 640px; }
+.pos-dashboard-wrap .pmm-narrow p { margin: 8px 0 0; line-height: 1.5; color: var(--text-secondary); }
+.pos-dashboard-wrap .pmm-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.pos-dashboard-wrap .pmm-block { min-width: 0; border-bottom: 1px solid var(--pmm-line); }
+.pos-dashboard-wrap .pmm-block h3 { padding: 16px 16px 8px; }
+.pos-dashboard-wrap .pmm-scroll { overflow-x: auto; }
+
+.pos-dashboard-wrap .pmm-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm-table th,
+.pos-dashboard-wrap .pmm-table td { padding: 9px 14px; border-bottom: 1px solid var(--pmm-line); text-align: right; white-space: nowrap; vertical-align: middle; font-weight: 400; }
+.pos-dashboard-wrap .pmm-table th:first-child,
+.pos-dashboard-wrap .pmm-table td:first-child,
+.pos-dashboard-wrap .pmm-table .pmm-left { text-align: left; }
+.pos-dashboard-wrap .pmm-table tbody th { font-weight: 600; }
+.pos-dashboard-wrap .pmm-table .pmm-wrap { white-space: normal; min-width: 220px; overflow-wrap: anywhere; }
+.pos-dashboard-wrap .pmm-table thead th {
+    font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-secondary);
+    background: var(--pmm-head); box-shadow: inset 0 -1px 0 var(--pmm-line);
+}
+.pos-dashboard-wrap .pmm-table tbody tr:hover > * { background: var(--pmm-line); }
+.pos-dashboard-wrap .pmm-table tr.pmm-selected > * { background: rgba(59, 130, 246, 0.12); }
+.pos-dashboard-wrap .pmm-table tfoot td { font-weight: 700; border-bottom: none; background: var(--pmm-head); }
+.pos-dashboard-wrap .pmm-barcol { width: 40%; min-width: 120px; }
+.pos-dashboard-wrap .pmm-bar { height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: #3b82f6; }
+.pos-dashboard-wrap .pmm-bar.alt { background: #f59e0b; }
+.pos-dashboard-wrap .pmm-rowbtn { all: unset; cursor: pointer; font-weight: 600; color: var(--text-primary); }
+.pos-dashboard-wrap .pmm-rowbtn:hover { color: var(--pmm-accent); text-decoration: underline; }
+.pos-dashboard-wrap .pmm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.pos-dashboard-wrap .pmm-help { padding: 14px 20px; color: var(--text-secondary); }
+.pos-dashboard-wrap .pmm-help summary { cursor: pointer; font-weight: 600; color: var(--text-primary); min-height: 24px; }
+.pos-dashboard-wrap .pmm-help ul { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
+
+@media (max-width: 768px) {
+    .pos-dashboard-wrap .main-content.pmm { padding: 14px; gap: 14px; }
+    .pos-dashboard-wrap .pmm-big { font-size: 28px; }
+    .pos-dashboard-wrap .pmm-header { align-items: stretch; }
+    .pos-dashboard-wrap .pmm-seg { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+    .pos-dashboard-wrap .pmm-seg-btn { flex: 0 0 auto; white-space: nowrap; }
+    .pos-dashboard-wrap .pmm-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .pos-dashboard-wrap .pmm-tab { flex: 0 0 auto; white-space: nowrap; }
+}
+/* Nombres largos (medios de pago, cajas) se parten: si no, empujan los montos fuera de la tarjeta */
+.pos-dashboard-wrap .pmm-table tbody th:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 120px; }

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Métricas Gerenciales y Dashboard POS",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.2.0",
     "category": "Point of Sale",
-    "summary": "Dashboard interactivo premium y métricas gerenciales con Chart.js para análisis de ventas y auditoría de arqueo de cajas",
+    "summary": "Tablero gerencial de ventas POS: cómo vamos, margen, avisos para atender y detalle por sucursal, artículo, categoría y caja",
     "description": """
         Este módulo integra un centro de métricas (Metrics Hub) premium y métricas gerenciales dentro de Odoo.
         Permite a usuarios autorizados analizar el rendimiento de ventas del punto de venta (POS)
@@ -17,6 +17,7 @@
     "data": [
         "security/security.xml",
         "views/menu_views.xml",
+        "views/res_config_settings_views.xml",
     ],
     "assets": {
         "web.assets_backend": [
