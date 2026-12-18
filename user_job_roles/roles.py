@@ -16,6 +16,7 @@ COMMON = [
 ]
 
 CASHIER = COMMON + [
+    "base.group_allow_export",
     "pos_user_readonly.group_pos_user_readonly",
     "checking_account_withdrawals.group_cc_user",
 ]
