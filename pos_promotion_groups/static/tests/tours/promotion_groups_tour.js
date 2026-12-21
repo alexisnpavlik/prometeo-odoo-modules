@@ -269,3 +269,85 @@ tour("ppg_hint_inactive_tour", [
         },
     },
 ]);
+
+const REASON_POPUP = ".deletion-reason-popup";
+
+/** Espera un momento (el motivo se pide en background) y corta si apareció el popup de motivo. */
+function noReasonPopup() {
+    return {
+        content: "no se pidió motivo",
+        trigger: ".product-list",
+        run: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 600));
+            if (document.querySelector(REASON_POPUP)) {
+                fail(`apareció el popup de motivo (${document.querySelector(REASON_POPUP).textContent.slice(0, 80)})`);
+            }
+        },
+    };
+}
+
+/** Selecciona la línea de ese producto (dispara el control de pos_deletion_reason_log sobre la anterior). */
+function selectLine(name) {
+    return {
+        content: `seleccionar ${name}`,
+        trigger: ".product-list",
+        run: () => {
+            const line = order().get_orderlines().find((l) => l.product_id.name === name);
+            window.posmodel.selectOrderLine(order(), line);
+        },
+    };
+}
+
+tour("ppg_group_discount_no_reason_tour", [
+    add("PPG Caro", 4),
+    add("PPG Vencido A"),
+    noReasonPopup(),
+    totalIs(4500),
+    linesAre([`PPG Caro|4|PPG Caro 4 x $4.000|`, "PPG Vencido A|1||"]),
+    selectLine("PPG Caro"),
+    selectLine("PPG Vencido A"),
+    noReasonPopup(),
+]);
+
+tour("ppg_group_split_no_reason_tour", [
+    add("PPG Caro", 5),
+    add("PPG Vencido A"),
+    noReasonPopup(),
+    selectLine("PPG Caro"),
+    selectLine("PPG Vencido A"),
+    noReasonPopup(),
+    totalIs(6300),
+    linesAre([`PPG Caro|4|PPG Caro 4 x $4.000|`, "PPG Caro|1||", "PPG Vencido A|1||"]),
+]);
+
+tour("ppg_group_surcharge_no_reason_tour", [
+    add("PPG Lápiz", 4),
+    add("PPG Vencido A"),
+    noReasonPopup(),
+    selectLine("PPG Lápiz"),
+    selectLine("PPG Vencido A"),
+    noReasonPopup(),
+    totalIs(4500),
+]);
+
+tour("ppg_manual_discount_drops_group_tour", [
+    add("PPG Caro", 4),
+    {
+        content: "descuento manual del 50% en la línea del grupo",
+        trigger: ".product-list",
+        run: () => {
+            const line = order().get_orderlines().find((l) => l.product_id.name === "PPG Caro");
+            line.set_discount(50);
+            if (line.promotion_group_id) {
+                fail("la línea conserva el grupo después del descuento manual");
+            }
+        },
+    },
+    add("PPG Vencido A"),
+    { content: "pide motivo", trigger: `${REASON_POPUP}` },
+    {
+        content: "confirmar el motivo",
+        trigger: `.modal:has(${REASON_POPUP}) .modal-footer .btn-primary`,
+        run: "click",
+    },
+]);

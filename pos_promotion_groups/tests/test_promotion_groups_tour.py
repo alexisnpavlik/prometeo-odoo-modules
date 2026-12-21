@@ -15,9 +15,9 @@ class TestPromotionGroupsTour(TestPointOfSaleHttpCommon):
         """Grupo "Librería 4 x $4.000" con lápiz, goma, sacapuntas y regla, más grupos que no aplican."""
         super().setUpClass()
         config = cls.main_pos_config
-        # Los controles de pos_deletion_reason_log (si está instalado) piden motivo al cambiar
-        # precio o cantidad: con el grupo todavía sin integrar cortarían el tour con un diálogo.
-        reason_flags = {name: False for name in config._fields if name.startswith("require_reason_")}
+        # Los controles de pos_deletion_reason_log (si está instalado) quedan ENCENDIDOS: los
+        # grupos no tienen que disparar sus motivos y el cambio manual sí.
+        reason_flags = {name: True for name in config._fields if name.startswith("require_reason_")}
         if reason_flags:
             config.write(reason_flags)
         cls.env.user.groups_id += cls.env.ref("pos_promotion_groups.group_promotion_group_manager")
@@ -50,6 +50,11 @@ class TestPromotionGroupsTour(TestPointOfSaleHttpCommon):
         product("PPG Goma", 1200, cls.group)
         product("PPG Sacapuntas", 1500, cls.group)
         cls.regla = product("PPG Regla", 1000, cls.group)
+        # Grupo aparte con un solo producto caro: 4 x $1.800 en $4.000 es un 44% de descuento.
+        cheap = Group.create({
+            "name": "PPG Caro 4 x $4.000", "quantity": 4, "price": 4000,
+            "branch_ids": [Command.set(branch.ids)]})
+        product("PPG Caro", 1800, cheap)
         product("PPG Vencido A", 500, expired)
         product("PPG Vencido B", 500, expired)
         product("PPG Ajeno A", 500, foreign)
@@ -116,3 +121,28 @@ class TestPromotionGroupsTour(TestPointOfSaleHttpCommon):
     def test_hint_inactive(self):
         """Un grupo vencido o de otra sucursal no muestra burbuja."""
         self.start_pos_tour("ppg_hint_inactive_tour")
+
+    def test_group_discount_no_reason(self):
+        """Un grupo con 44% de descuento no pide motivo y cobra $4.000."""
+        self._skip_without_reason_log()
+        self.start_pos_tour("ppg_group_discount_no_reason_tour")
+
+    def test_group_split_no_reason(self):
+        """Cortar una línea para dejar sobrantes a precio normal no pide "Reducir cantidad"."""
+        self._skip_without_reason_log()
+        self.start_pos_tour("ppg_group_split_no_reason_tour")
+
+    def test_group_surcharge_no_reason(self):
+        """El recargo del grupo (sube el precio unitario) no pide "Aumentar precio"."""
+        self._skip_without_reason_log()
+        self.start_pos_tour("ppg_group_surcharge_no_reason_tour")
+
+    def test_manual_discount_drops_group(self):
+        """Un descuento manual del 50% sí pide motivo y la línea pierde la etiqueta del grupo."""
+        self._skip_without_reason_log()
+        self.start_pos_tour("ppg_manual_discount_drops_group_tour")
+
+    def _skip_without_reason_log(self):
+        """Saltea el test si pos_deletion_reason_log no está instalado."""
+        if self.env["ir.module.module"]._get("pos_deletion_reason_log").state != "installed":
+            self.skipTest("pos_deletion_reason_log no está instalado")
