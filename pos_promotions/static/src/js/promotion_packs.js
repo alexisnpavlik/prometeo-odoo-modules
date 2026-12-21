@@ -37,11 +37,13 @@ patch(PosOrder.prototype, {
         return [...packs.values()].filter((pack) => pack.components.length);
     },
 
-    /** Fecha local de la caja como "AAAA-MM-DD", comparable con las fechas de validez. */
+    /**
+     * Fecha de hoy como "AAAA-MM-DD", comparable con las fechas de validez.
+     * Con luxon y no con Date: si está instalado pos_server_time, es la fecha del
+     * servidor en la zona de la empresa, no la del reloj de la PC.
+     */
     _getPromotionToday() {
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, "0");
-        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        return luxon.DateTime.now().toFormat("yyyy-MM-dd");
     },
 
     /** Precio de la promoción: % sobre el precio de la lista de la orden, o precio fijo. */
