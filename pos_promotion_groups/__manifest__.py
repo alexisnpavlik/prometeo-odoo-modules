@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 {
-    "name": "POS - Grupos de promoción",
+    "name": "POS - Promociones en grupo",
     "version": "18.0.1.0.0",
     "category": "Sales/Point Of Sale",
     "summary": "Lleve N artículos cualesquiera de un grupo por un precio fijo",
     "description": """
-        App Grupos de promoción: un grupo reúne muchos productos y fija una
+        App Promociones en grupo: un grupo reúne muchos productos y fija una
         cantidad N y un precio. En la caja, cualquier combinación de N unidades
         del grupo se cobra ese precio (por ejemplo 4 artículos por $4.000).
         Los productos se cargan en cantidad desde el grupo o se agregan a un

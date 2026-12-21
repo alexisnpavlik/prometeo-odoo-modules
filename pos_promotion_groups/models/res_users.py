@@ -10,7 +10,7 @@ class ResUsers(models.Model):
 
     @api.model
     def _get_view(self, view_id=None, view_type="form", **options):
-        """Ficha del usuario: Grupos de promoción no ofrece la opción vacía (Lectura es el mínimo)."""
+        """Ficha del usuario: Promociones en grupo no ofrece la opción vacía (Lectura es el mínimo)."""
         arch, view = super()._get_view(view_id, view_type, **options)
         if view_type == "form":
             employee = self.env.ref("base.group_user")

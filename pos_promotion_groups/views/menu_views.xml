@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_promotion_groups_root"
-              name="Grupos de promoción"
+              name="Promociones en grupo"
               action="action_promotion_groups"
               groups="pos_promotion_groups.group_promotion_group_user"
               web_icon="pos_promotion_groups,static/description/icon.png"
