@@ -17,6 +17,9 @@ COMMON = [
 
 CASHIER = COMMON + [
     "base.group_allow_export",
+    # Sin esto el cajero no puede abrir una factura: varios campos del formulario
+    # (partner_credit_warning, invoice_payments_widget...) piden contabilidad.
+    "account.group_account_readonly",
     "pos_user_readonly.group_pos_user_readonly",
     "checking_account_withdrawals.group_cc_user",
 ]

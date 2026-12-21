@@ -86,6 +86,16 @@ class TestUserJobRole(TransactionCase):
             self.assertFalse((groups | groups.trans_implied_ids) & system, name)
         self.assertIn(self.env.ref("base.group_system"), self.env.ref("user_job_roles.role_owner").group_ids)
 
+    def test_cashier_can_open_invoices(self):
+        if "account.move" not in self.env:
+            self.skipTest("account no está instalado")
+        cashier = new_test_user(self.env, "ujr_cajero", "base.group_user")
+        cashier.job_role_id = self.env.ref("user_job_roles.role_cashier")
+        self.assertTrue(cashier.has_group("account.group_account_readonly"))
+        fields = ["partner_credit_warning", "invoice_has_outstanding",
+                  "invoice_payments_widget", "invoice_outstanding_credits_debits_widget"]
+        self.env["account.move"].with_user(cashier).check_field_access_rights("read", fields)
+
     def test_admin_cannot_lose_own_settings(self):
         system = self.env.ref("base.group_system")
         admin = new_test_user(self.env, "ujr_admin", "base.group_user,base.group_system")

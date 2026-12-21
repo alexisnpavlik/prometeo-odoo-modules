@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Puestos de usuario",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Administration",
     "summary": "Un puesto por usuario: define todos sus permisos de una vez",
     "description": """
