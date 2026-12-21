@@ -94,6 +94,10 @@ class ProductTemplate(models.Model):
         "Promociones", compute="_compute_promotion_count",
         help="Promociones activas y no vencidas que incluyen este producto.",
     )
+    promotion_ids = fields.Many2many(
+        "product.template", string="Promociones", compute="_compute_promotion_count",
+        help="Promociones activas y no vencidas que incluyen este producto.",
+    )
 
     def _promotion_for_products_domain(self):
         """Promociones activas y no vencidas con algún producto de estas plantillas."""
@@ -106,11 +110,14 @@ class ProductTemplate(models.Model):
 
     @api.depends_context("tz")
     def _compute_promotion_count(self):
-        """Cantidad de promociones que incluyen el producto (0 para las promociones mismas)."""
+        """Promociones que incluyen el producto y su cantidad (ninguna para las promociones mismas)."""
         products = self.filtered(lambda t: t.id and not t.is_promotion_pack)
         (self - products).promotion_count = 0
+        (self - products).promotion_ids = False
         for template in products:
-            template.promotion_count = self.search_count(template._promotion_for_products_domain())
+            promotions = self.search(template._promotion_for_products_domain())
+            template.promotion_ids = promotions
+            template.promotion_count = len(promotions)
 
     def action_view_promotions(self):
         """Abre las promociones activas y no vencidas que incluyen este producto."""
