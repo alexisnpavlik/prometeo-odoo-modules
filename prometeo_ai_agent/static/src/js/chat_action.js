@@ -45,8 +45,11 @@ function dayGroup(value) {
     if (!value) {
         return "Anteriores";
     }
-    const date = new Date(value.replace(" ", "T") + "Z");
-    const today = new Date();
+    // Fecha del mensaje y "hoy" en la zona de luxon (la de la empresa con server_time).
+    const d = luxon.DateTime.fromISO(value.replace(" ", "T"), { zone: "utc" }).setZone("default");
+    const date = new Date(d.year, d.month - 1, d.day, d.hour, d.minute, d.second);
+    const n = luxon.DateTime.now();
+    const today = new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
     const startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const diffDays = Math.floor((startToday - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000);
     if (diffDays <= 0) {

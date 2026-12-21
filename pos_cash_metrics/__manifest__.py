@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Métricas de Caja",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Point of Sale",
     "summary": "Caja del día: ventas por cajero, efectivo en caja, retiros, diferencias al cierre y medios de pago",
     "description": """

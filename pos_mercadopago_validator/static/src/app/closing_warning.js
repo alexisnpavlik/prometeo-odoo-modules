@@ -44,7 +44,8 @@ export class MercadoPagoClosingWarningDialog extends Component {
         const utc = /(Z|[+-]\d{2}:\d{2})$/.test(iso) ? iso : `${iso}Z`;
         // h23: 24 horas con medianoche en 00, no en 24 como devuelve hour12:false
         // en algunos navegadores.
-        return new Date(utc).toLocaleTimeString("es-AR", { hourCycle: "h23" });
+        // Zona de luxon: la de la empresa con server_time, no la de la PC.
+        return luxon.DateTime.fromJSDate(new Date(utc)).toFormat("HH:mm:ss");
     }
 }
 

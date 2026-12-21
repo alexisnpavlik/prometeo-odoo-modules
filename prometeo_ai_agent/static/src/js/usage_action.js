@@ -3,6 +3,16 @@ import { Component, onWillStart, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
     "octubre", "noviembre", "diciembre"];
 
@@ -14,7 +24,7 @@ export class AiUsage extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        const now = new Date();
+        const now = companyNow();
         this.state = useState({ year: now.getFullYear(), month: now.getMonth() + 1, data: null });
         onWillStart(() => this.load());
     }

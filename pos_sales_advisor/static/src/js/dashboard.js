@@ -5,6 +5,16 @@ import { Component, onWillStart, onMounted, useState, onWillUnmount, useExternal
 import { rpc } from "@web/core/network/rpc";
 import { loadJS } from "@web/core/assets";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 class PosSalesAdvisorDashboard extends Component {
     static template = "pos_sales_advisor.DashboardTemplate";
 
@@ -259,9 +269,9 @@ class PosSalesAdvisorDashboard extends Component {
 
     // --- Fechas predefinidas ---
     setPresetDates(preset) {
-        const today = new Date();
-        let start = new Date();
-        let end = new Date();
+        const today = companyNow();
+        let start = companyNow();
+        let end = companyNow();
 
         switch (preset) {
             case "today":
@@ -323,7 +333,7 @@ class PosSalesAdvisorDashboard extends Component {
             });
             Object.assign(this.metricsData, metrics);
             setTimeout(() => this.renderAllCharts(), 50);
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             console.error("Error al sincronizar métricas de asesores:", e);
             this.state.syncTime = "Error de sincronización";

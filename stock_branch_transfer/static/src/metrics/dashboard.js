@@ -5,6 +5,16 @@ import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl
 import { rpc } from "@web/core/network/rpc";
 import { useService } from "@web/core/utils/hooks";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 const PAGE_SIZE = 25;
 const DEFAULT_PERIOD = "30";
 const PERIOD_PRESETS = ["7", "30", "90", "180", "365"];
@@ -418,7 +428,7 @@ class BranchTransferMetricsDashboard extends Component {
                 this.state[field] = this.state[field].filter((v) => options.includes(v));
                 this.draft[field] = this.draft[field].filter((v) => options.includes(v));
             }
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             console.error("Error al sincronizar métricas de Traslados:", e);
             this.state.syncTime = "Error de sincronización";

@@ -6,6 +6,16 @@ import { user } from "@web/core/user";
 import { useSetupAction } from "@web/search/action_hook";
 import { capitalize, formatMoney, monthName } from "./utils";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 const DEFAULT_TZ = "America/Argentina/Buenos_Aires";
 
 /** Hoy en la zona horaria del usuario, como "YYYY-MM-DD". */
@@ -81,7 +91,7 @@ export class BblScreen extends Component {
                 return;
             }
             this.state.data = data;
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             if (seq === this.loadSeq) {
                 this.state.syncTime = "Error de sincronización";

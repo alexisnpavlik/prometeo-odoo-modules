@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Métricas de Precios por Sucursal",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Sales",
     "summary": "Dashboard comparativo de precios base vs listas de precios por sucursal/empresa con Chart.js",
     "description": """

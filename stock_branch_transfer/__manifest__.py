@@ -1,6 +1,6 @@
 {
     "name": "Traslados entre sucursales",
-    "version": "18.0.1.4.0",
+    "version": "18.0.1.4.1",
     "category": "Inventory/Inventory",
     "summary": "Envío y recepción de mercadería entre sucursales (empresas) con aviso de pendientes",
     "description": """
