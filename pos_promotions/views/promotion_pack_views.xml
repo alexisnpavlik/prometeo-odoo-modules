@@ -128,7 +128,7 @@
         <field name="arch" type="xml">
             <group name="group_general" position="inside">
                 <field name="promotion_ids" widget="many2many_tags" readonly="1"
-                       invisible="promotion_count == 0"/>
+                       invisible="is_promotion_pack"/>
             </group>
             <xpath expr="//div[@name='button_box']/*[1]" position="before">
                 <button name="action_view_promotions" type="object" class="oe_stat_button"
