@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_promotion_groups" model="ir.module.category">
+        <field name="name">Grupos de promoción</field>
+        <field name="description">Quién ve y quién edita los grupos de promoción</field>
+        <field name="sequence">24</field>
+    </record>
+
+    <!-- Dos niveles: el segundo incluye al primero, así en el usuario se elige uno solo -->
+    <record id="group_promotion_group_user" model="res.groups">
+        <field name="name">Lectura</field>
+        <field name="category_id" ref="module_category_promotion_groups"/>
+        <field name="comment">Abre la app Grupos de promoción y consulta. No crea, edita ni borra.</field>
+    </record>
+
+    <record id="group_promotion_group_manager" model="res.groups">
+        <field name="name">Administrador</field>
+        <field name="category_id" ref="module_category_promotion_groups"/>
+        <field name="implied_ids" eval="[(4, ref('group_promotion_group_user'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Crea, edita, archiva y borra grupos y asigna productos a ellos.</field>
+    </record>
+
+    <!-- Nivel por defecto de los usuarios internos nuevos; noupdate: un upgrade no lo vuelve a poner. -->
+    <data noupdate="1">
+        <record id="base.default_user" model="res.users" forcecreate="False">
+            <field name="groups_id" eval="[(4, ref('group_promotion_group_user'))]"/>
+        </record>
+    </data>
+</odoo>
