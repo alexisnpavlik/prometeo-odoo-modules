@@ -8,6 +8,7 @@ class PromotionGroup(models.Model):
     """Grupo de productos: cualquier combinación de `quantity` unidades sale `price`."""
 
     _name = "pos.promotion.group"
+    _inherit = ["pos.load.mixin"]
     _description = "Grupo de promoción"
     _order = "name"
 
@@ -71,3 +72,14 @@ class PromotionGroup(models.Model):
     def _domain_for_company(self, company):
         """Grupos activos de la sucursal; la vigencia se filtra en la caja con la fecha local."""
         return [("active", "=", True), ("branch_ids.company_id", "=", company.id)]
+
+    @api.model
+    def _load_pos_data_domain(self, data):
+        """Grupos de la empresa de la caja; la vigencia se filtra en el cliente."""
+        company = self.env["res.company"].browse(data["pos.config"]["data"][0]["company_id"])
+        return self._domain_for_company(company)
+
+    @api.model
+    def _load_pos_data_fields(self, config_id):
+        """Campos del grupo que necesita el motor de la caja."""
+        return ["id", "name", "quantity", "price", "use_dates", "date_from", "date_to"]
