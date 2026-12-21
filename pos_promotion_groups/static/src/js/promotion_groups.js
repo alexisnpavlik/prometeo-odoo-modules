@@ -60,7 +60,7 @@ patch(PosOrder.prototype, {
             .map((group) => ({ group, quantity: group.quantity, price: group.price }));
     },
 
-    /** Líneas que puede tocar un grupo: ventas a precio de lista sin descuento del cajero ni combo fijo. */
+    /** Líneas que puede tocar un grupo: ventas a precio de lista sin descuento del cajero, combo fijo ni lote/serie. */
     _isPromotionGroupCandidate(line) {
         return (
             line.get_quantity() > 0 &&
@@ -69,6 +69,8 @@ patch(PosOrder.prototype, {
             !line.combo_parent_id &&
             !line.combo_line_ids?.length &&
             !line.promotion_pack_tmpl_id &&
+            !line.isLotTracked?.() &&
+            !line.pack_lot_ids?.length &&
             (!line.get_discount() || Boolean(line.promotion_group_id))
         );
     },
@@ -106,6 +108,8 @@ patch(PosOrder.prototype, {
             full_product_name: line.full_product_name,
             tax_ids: line.tax_ids.map((tax) => ["link", tax]),
             attribute_value_ids: (line.attribute_value_ids || []).map((value) => ["link", value]),
+            customer_note: line.customer_note || "",
+            note: line.note || "",
         });
     },
 
@@ -331,11 +335,11 @@ patch(PosOrder.prototype, {
         }
         const dismissed = this.uiState.dismissedPromotionGroupHints || [];
         return this.getActivePromotionGroups()
-            .filter(({ group, quantity }) => !dismissed.includes(group.id) && loose.get(group.id) % quantity > 0)
+            .filter(({ group, quantity }) => !dismissed.includes(group.id) && (loose.get(group.id) || 0) % quantity > 0)
             .map(({ group, quantity, price }) => ({
                 groupId: group.id,
                 name: group.name,
-                missing: quantity - (loose.get(group.id) % quantity),
+                missing: quantity - ((loose.get(group.id) || 0) % quantity),
                 price,
             }))
             .sort((a, b) => a.missing - b.missing)

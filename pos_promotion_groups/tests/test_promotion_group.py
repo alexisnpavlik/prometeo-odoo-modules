@@ -98,3 +98,18 @@ class TestPromotionGroup(TransactionCase):
         precision.digits = 6
         post_init_hook(self.env)
         self.assertEqual(precision.digits, 6)
+
+    def test_hook_grants_existing_users(self):
+        """Los usuarios internos que ya existían reciben Lectura; un Administrador sigue siéndolo."""
+        reader = self.env.ref("pos_promotion_groups.group_promotion_group_user")
+        manager = self.env.ref("pos_promotion_groups.group_promotion_group_manager")
+        old = new_test_user(self.env, "ppg_old_user", "base.group_user")
+        old.groups_id -= reader
+        old.toggle_active()
+        boss = new_test_user(self.env, "ppg_boss", "base.group_user,pos_promotion_groups.group_promotion_group_manager")
+        portal = new_test_user(self.env, "ppg_portal", "base.group_portal")
+        self.assertNotIn(reader, old.groups_id)
+        post_init_hook(self.env)
+        self.assertIn(reader, old.groups_id)
+        self.assertIn(manager, boss.groups_id)
+        self.assertNotIn(reader, portal.groups_id)

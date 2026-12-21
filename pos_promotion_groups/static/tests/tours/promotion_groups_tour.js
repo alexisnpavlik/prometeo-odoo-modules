@@ -351,3 +351,36 @@ tour("ppg_manual_discount_drops_group_tour", [
         run: "click",
     },
 ]);
+
+// IVA 21% incluido: 999 + 1333 + 1777 + 999 = 5108 → 4000 exacto con impuestos.
+tour("ppg_tax_included_tour", [
+    add("PPG IVA A", 2),
+    add("PPG IVA B"),
+    add("PPG IVA C"),
+    totalIs(4000),
+    ProductScreen.clickPayButton(),
+    PaymentScreen.clickPaymentMethod("Bank"),
+    PaymentScreen.clickValidate(),
+    ReceiptScreen.isShown(),
+]);
+
+tour("ppg_split_keeps_note_tour", [
+    add("PPG Lápiz"),
+    {
+        content: "nota del cliente y 5 lápices (el grupo toma 4 y parte la línea)",
+        trigger: ".product-list",
+        run: () => {
+            const line = order().get_orderlines()[0];
+            line.set_customer_note("sin envolver");
+            line.set_quantity(5);
+            const lines = order().get_orderlines();
+            if (lines.length !== 2) {
+                fail(`esperaba 2 líneas, hay ${lines.length}`);
+            }
+            if (!lines.every((l) => l.get_customer_note() === "sin envolver")) {
+                fail(`la línea partida perdió la nota (${JSON.stringify(lines.map((l) => l.get_customer_note()))})`);
+            }
+        },
+    },
+    totalIs(4900),
+]);

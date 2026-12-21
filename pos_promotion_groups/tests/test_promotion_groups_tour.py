@@ -142,6 +142,27 @@ class TestPromotionGroupsTour(TestPointOfSaleHttpCommon):
         self._skip_without_reason_log()
         self.start_pos_tour("ppg_manual_discount_drops_group_tour")
 
+    def test_tax_included(self):
+        """Con IVA 21% incluido en el precio el grupo cobra exacto $4.000 (y absorbe el centavo)."""
+        tax = self.env["account.tax"].create({
+            "name": "PPG IVA 21% incluido", "amount": 21, "amount_type": "percent",
+            "price_include_override": "tax_included", "company_id": self.company.id})
+        group = self.env["pos.promotion.group"].create({
+            "name": "PPG IVA 4 x $4.000", "quantity": 4, "price": 4000,
+            "branch_ids": [Command.set(self.env["pos.promotion.group.branch"]._for_companies(self.company).ids)]})
+        for name, price in (("PPG IVA A", 999), ("PPG IVA B", 1333), ("PPG IVA C", 1777)):
+            self.env["product.product"].create({
+                **self.product_values, "name": name, "list_price": price,
+                "taxes_id": [Command.set(tax.ids)], "promotion_group_id": group.id})
+        self.start_pos_tour("ppg_tax_included_tour")
+        order = self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id)], order="id desc", limit=1)
+        self.assertEqual(order.amount_total, 4000.00)
+        self.assertTrue(all(line.promotion_group_id == group for line in order.lines))
+
+    def test_split_keeps_note(self):
+        """Al partir una línea para el grupo, la parte nueva conserva la nota del cliente."""
+        self.start_pos_tour("ppg_split_keeps_note_tour")
+
     def _skip_without_reason_log(self):
         """Saltea el test si pos_deletion_reason_log no está instalado."""
         if self.env["ir.module.module"]._get("pos_deletion_reason_log").state != "installed":

@@ -14,7 +14,11 @@ class PromotionGroup(models.Model):
 
     name = fields.Char("Nombre", required=True)
     quantity = fields.Integer("Cantidad", required=True, default=4, help="Unidades del grupo que forman una promoción.")
-    price = fields.Float("Precio del grupo", required=True, digits="Product Price")
+    price = fields.Float(
+        "Precio del grupo", required=True, digits="Product Price",
+        help="Lo que paga el cliente por las N unidades cuando los precios incluyen IVA (lo habitual). "
+             "Si el producto tiene un impuesto que NO está incluido en el precio, este importe es "
+             "antes de impuestos y el impuesto se suma encima.")
     active = fields.Boolean("Activo", default=True)
     use_dates = fields.Boolean("Con vigencia")
     date_from = fields.Date("Desde")

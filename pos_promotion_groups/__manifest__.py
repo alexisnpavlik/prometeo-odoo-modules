@@ -17,6 +17,12 @@
         proporcional). Entran primero las unidades más caras y se aplica por
         múltiplos de N; el centavo sobrante lo absorbe la última línea.
 
+        Impuestos: con IVA incluido en el precio (lo habitual) el grupo cobra
+        exacto el precio fijado. Si un producto tiene un impuesto NO incluido,
+        el precio del grupo se toma antes de impuestos y el impuesto se suma.
+
+        Los productos con lote o número de serie no entran en los grupos.
+
         Convivencia con pos_promotions (sin depender de él): un combo fijo
         gana y el grupo toma lo que sobra; los chequeos son blandos, solo si
         el módulo está instalado.
