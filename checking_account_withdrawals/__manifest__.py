@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Cuenta Corriente - Retiros de mercadería",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Accounting/Accounting",
     "summary": "Retiros a cuenta corriente con cuotas, pagos, imputación FIFO y dashboard",
     "description": """

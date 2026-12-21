@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Métricas de Facturación y Dashboard Contable",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Accounting/Accounting",
     "summary": "Dashboard interactivo de facturación con Chart.js: comprobantes por tipo, sucursales, medios de pago, borradores, canceladas y notas de crédito",
     "description": """

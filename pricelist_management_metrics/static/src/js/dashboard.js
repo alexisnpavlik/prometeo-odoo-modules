@@ -5,6 +5,16 @@ import { Component, onWillStart, onMounted, useState, onWillUnmount, useExternal
 import { rpc } from "@web/core/network/rpc";
 import { loadJS } from "@web/core/assets";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 class PricelistDashboardMetrics extends Component {
     static template = "pricelist_management_metrics.DashboardTemplate";
 
@@ -325,7 +335,7 @@ class PricelistDashboardMetrics extends Component {
                 this.renderDiffChart();
             }
 
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             console.error("Error al sincronizar métricas de precios:", e);
             this.state.syncTime = "Error de sincronización";

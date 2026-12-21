@@ -4,6 +4,16 @@ import { registry } from "@web/core/registry";
 import { Component, onWillStart, useExternalListener, useState } from "@odoo/owl";
 import { rpc } from "@web/core/network/rpc";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 const PAGE_SIZE = 25;
 const LOW_COVER_DAYS = 15;
 // Umbral fijo de sobrestock: debe coincidir con DEFAULT_TARGET del controlador
@@ -622,7 +632,7 @@ class InventoryDashboardMetrics extends Component {
             if (this.state.tab === "compra") {
                 await this.loadPurchase();
             }
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             console.error("Error al sincronizar métricas de inventario:", e);
             this.state.syncTime = "Error de sincronización";

@@ -5,6 +5,16 @@ import { Component, onWillStart, onWillUnmount, useEffect, useState, useRef, use
 import { rpc } from "@web/core/network/rpc";
 import { loadBundle } from "@web/core/assets";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 const DETAIL_PAGE_SIZE = 50;
 
 const TYPE_LABELS = {
@@ -110,8 +120,8 @@ class PosControlDashboard extends Component {
     setPresetDates(preset) {
         const fmt = (d) =>
             `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        const today = new Date();
-        let start = new Date();
+        const today = companyNow();
+        let start = companyNow();
         if (preset === "today") {
             // start = today
         } else if (preset === "yesterday") {
@@ -164,7 +174,7 @@ class PosControlDashboard extends Component {
             });
             Object.assign(this.data, res);
             this.state.page = 0;
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
             this.renderCharts();
         } catch (e) {
             console.error("metrics error", e);

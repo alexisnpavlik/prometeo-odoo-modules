@@ -5,6 +5,16 @@ import { Component, onWillStart, onMounted, useState, onWillUnmount, useExternal
 import { rpc } from "@web/core/network/rpc";
 import { loadJS, loadCSS } from "@web/core/assets";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 class CviDashboard extends Component {
     static template = "collections_from_vendors_installments.DashboardTemplate";
 
@@ -196,7 +206,7 @@ class CviDashboard extends Component {
     }
 
     setPresetDates(preset) {
-        const today = new Date();
+        const today = companyNow();
         let start = new Date(today);
         let end = new Date(today);
         switch (preset) {
@@ -264,7 +274,7 @@ class CviDashboard extends Component {
             } else {
                 await this.loadRecords(this.state.activeTab);
             }
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             console.error("Error al sincronizar métricas:", e);
             this.state.syncTime = "Error de sincronización";

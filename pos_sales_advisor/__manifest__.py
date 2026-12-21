@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Asesores de Venta",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Point of Sale",
     "summary": "Trackeo de asesores de venta: selección en la pantalla de pago, registro en la orden y dashboard de métricas para compensaciones",
     "description": """

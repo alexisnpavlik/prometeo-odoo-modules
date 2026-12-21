@@ -5,6 +5,16 @@ import { Component, onMounted, onWillStart, onWillUnmount, useExternalListener, 
 import { loadBundle } from "@web/core/assets";
 import { rpc } from "@web/core/network/rpc";
 
+
+/**
+ * "Ahora" como Date local con el reloj y la zona de luxon: con server_time, la hora
+ * del servidor en la zona de la empresa; sin él, la de la PC (igual que new Date()).
+ */
+function companyNow() {
+    const n = luxon.DateTime.now();
+    return new Date(n.year, n.month - 1, n.day, n.hour, n.minute, n.second);
+}
+
 const PAGE_SIZE = 25;
 const PERIOD_PRESETS = [
     ["today", "Hoy"],
@@ -30,7 +40,7 @@ const fmtDate = (d) =>
 
 // Desde/hasta de un preset. Los extremos son inclusivos: "últimos 7 días" es hoy y los 6 anteriores
 const presetRange = (preset) => {
-    const today = new Date();
+    const today = companyNow();
     const start = new Date(today);
     const end = new Date(today);
     if (preset === "yesterday") {
@@ -645,7 +655,7 @@ class PosCashMetricsDashboard extends Component {
             if (this.state.tab === "transacciones") {
                 await this.loadTransactions();
             }
-            this.state.syncTime = `Sincronizado: ${new Date().toLocaleTimeString()}`;
+            this.state.syncTime = `Sincronizado: ${companyNow().toLocaleTimeString()}`;
         } catch (e) {
             console.error("Error al sincronizar Métricas de Caja:", e);
             this.state.syncTime = "Error de sincronización";
