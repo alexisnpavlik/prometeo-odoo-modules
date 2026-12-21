@@ -24,6 +24,16 @@
         "wizard/promotion_group_add_products_views.xml",
         "views/menu_views.xml",
     ],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "pos_promotion_groups/static/src/js/promotion_groups.js",
+            "pos_promotion_groups/static/src/xml/orderline.xml",
+            "pos_promotion_groups/static/src/scss/orderline.scss",
+        ],
+        "web.assets_tests": [
+            "pos_promotion_groups/static/tests/tours/*.js",
+        ],
+    },
     "post_init_hook": "post_init_hook",
     "application": True,
     "installable": True,
