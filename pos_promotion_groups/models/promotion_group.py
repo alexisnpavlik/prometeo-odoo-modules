@@ -34,6 +34,18 @@ class PromotionGroup(models.Model):
         for group in self:
             group.product_count = counts.get(group.id, 0)
 
+    def action_open_add_products(self):
+        """Abre el asistente para agregar productos a este grupo."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Agregar productos",
+            "res_model": "pos.promotion.group.add.products",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_group_id": self.id},
+        }
+
     @api.constrains("quantity")
     def _check_quantity(self):
         """El grupo necesita al menos dos unidades."""
