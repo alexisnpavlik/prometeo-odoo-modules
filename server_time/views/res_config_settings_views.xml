@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_server_time" model="ir.ui.view">
+        <field name="name">res.config.settings.form.inherit.server.time</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Hora del servidor" string="Hora del servidor" name="server_time" groups="base.group_system">
+                    <block title="Zona horaria" name="server_time_tz_block">
+                        <setting help="Zona horaria de todo el sistema. Al guardar, se aplica a todos los usuarios: pantallas, filtros Hoy, tableros, PDFs y mails. Los usuarios no pueden cambiarla.">
+                            <field name="server_time_tz"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
