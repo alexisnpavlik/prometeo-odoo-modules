@@ -103,6 +103,9 @@ class TestPromotionGroup(TransactionCase):
         """Los usuarios internos que ya existían reciben Lectura; un Administrador sigue siéndolo."""
         reader = self.env.ref("pos_promotion_groups.group_promotion_group_user")
         manager = self.env.ref("pos_promotion_groups.group_promotion_group_manager")
+        group_user = self.env.ref("base.group_user")
+        # Estado de una base que se actualiza: el XML no pudo sumar Lectura a base.group_user.
+        group_user.implied_ids -= reader
         old = new_test_user(self.env, "ppg_old_user", "base.group_user")
         old.groups_id -= reader
         old.toggle_active()
@@ -111,5 +114,6 @@ class TestPromotionGroup(TransactionCase):
         self.assertNotIn(reader, old.groups_id)
         post_init_hook(self.env)
         self.assertIn(reader, old.groups_id)
+        self.assertIn(reader, group_user.implied_ids)
         self.assertIn(manager, boss.groups_id)
         self.assertNotIn(reader, portal.groups_id)

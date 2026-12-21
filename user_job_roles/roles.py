@@ -13,6 +13,7 @@ COMMON = [
     "stock_expiry_control.group_expiry_manager",
     "business_balance.group_bbl_expense",
     "pos_promotions.group_promotion_user",
+    "pos_promotion_groups.group_promotion_group_user",
 ]
 
 CASHIER = COMMON + [
@@ -36,6 +37,10 @@ BUYER = COMMON + [
     "pricelist_management_metrics.group_pricelist_metrics_user",
     "prometeo_ai_agent.group_admin",
 ]
+
+# Grupos de promoción: los editan Compras y todo puesto por encima (Supervisor, Administración, Owner).
+PROMOTION_GROUPS_MANAGER = "pos_promotion_groups.group_promotion_group_manager"
+BUYER.append(PROMOTION_GROUPS_MANAGER)
 
 SUPERVISOR = BUYER + [
     "point_of_sale.group_pos_manager",

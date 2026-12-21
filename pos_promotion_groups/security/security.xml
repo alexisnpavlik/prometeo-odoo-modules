@@ -21,6 +21,12 @@
         <field name="comment">Crea, edita, archiva y borra grupos y asigna productos a ellos.</field>
     </record>
 
+    <!-- Lectura es el mínimo: todo usuario interno la tiene, tenga el puesto que tenga
+         (si no, el selector obligatorio de la ficha bloquea a usuarios con puestos sin este grupo). -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_promotion_group_user'))]"/>
+    </record>
+
     <!-- Nivel por defecto de los usuarios internos nuevos; noupdate: un upgrade no lo vuelve a poner. -->
     <data noupdate="1">
         <record id="base.default_user" model="res.users" forcecreate="False">
