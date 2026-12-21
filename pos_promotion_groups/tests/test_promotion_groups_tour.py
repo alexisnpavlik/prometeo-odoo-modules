@@ -104,3 +104,15 @@ class TestPromotionGroupsTour(TestPointOfSaleHttpCommon):
     def test_remove_line_recomputes(self):
         """Borrar una línea recalcula el grupo."""
         self.start_pos_tour("ppg_remove_line_tour")
+
+    def test_hint_missing(self):
+        """Con 3 del grupo avisa "Te falta 1"; al completar el cuarto desaparece."""
+        self.start_pos_tour("ppg_hint_missing_tour")
+
+    def test_hint_dismiss(self):
+        """La × oculta la burbuja en esa orden; en una orden nueva vuelve."""
+        self.start_pos_tour("ppg_hint_dismiss_tour")
+
+    def test_hint_inactive(self):
+        """Un grupo vencido o de otra sucursal no muestra burbuja."""
+        self.start_pos_tour("ppg_hint_inactive_tour")

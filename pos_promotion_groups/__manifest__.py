@@ -29,6 +29,10 @@
             "pos_promotion_groups/static/src/js/promotion_groups.js",
             "pos_promotion_groups/static/src/xml/orderline.xml",
             "pos_promotion_groups/static/src/scss/orderline.scss",
+            "pos_promotion_groups/static/src/js/promotion_group_hints.js",
+            "pos_promotion_groups/static/src/js/product_screen_patch.js",
+            "pos_promotion_groups/static/src/xml/promotion_group_hints.xml",
+            "pos_promotion_groups/static/src/scss/promotion_group_hints.scss",
         ],
         "web.assets_tests": [
             "pos_promotion_groups/static/tests/tours/*.js",

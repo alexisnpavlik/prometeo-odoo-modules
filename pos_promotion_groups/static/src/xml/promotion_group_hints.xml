@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="pos_promotion_groups.PromotionGroupHints">
+        <t t-set="hintList" t-value="hints"/>
+        <div t-if="hintList.length" class="o_promotion_group_hints">
+            <div t-foreach="hintList" t-as="hint" t-key="hint.groupId" class="o_promotion_group_hint_row" t-att-data-group="hint.name">
+                <div class="o_promotion_group_hint_card">
+                    <button type="button" class="o_promotion_group_hint_close btn-close" aria-label="Descartar"
+                            t-on-click.stop="() => this.onClose(hint)"/>
+                    <div class="o_promotion_group_hint_text" t-esc="hintText(hint)"/>
+                    <div class="o_promotion_group_hint_amount">Llevá todo a <t t-esc="formatCurrency(hint.price)"/></div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="pos_promotion_groups.ProductScreen" t-inherit="point_of_sale.ProductScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('rightpane')]/div[hasclass('position-relative')]" position="inside">
+            <PromotionGroupHints/>
+        </xpath>
+    </t>
+</templates>

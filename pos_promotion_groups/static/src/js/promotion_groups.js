@@ -314,3 +314,31 @@ patch(PosStore.prototype, {
         return line;
     },
 });
+
+patch(PosOrder.prototype, {
+    /** Avisos de grupos incompletos: [{groupId, name, missing, price}], hasta 3, los que menos faltan primero. */
+    getPromotionGroupHints() {
+        if (this.finalized) {
+            return [];
+        }
+        const loose = new Map();
+        for (const line of this.get_orderlines()) {
+            const groupId = recordId(line.product_id.promotion_group_id);
+            if (!groupId || line.promotion_group_id || !this._isPromotionGroupCandidate(line)) {
+                continue;
+            }
+            loose.set(groupId, (loose.get(groupId) || 0) + Math.floor(line.get_quantity()));
+        }
+        const dismissed = this.uiState.dismissedPromotionGroupHints || [];
+        return this.getActivePromotionGroups()
+            .filter(({ group, quantity }) => !dismissed.includes(group.id) && loose.get(group.id) % quantity > 0)
+            .map(({ group, quantity, price }) => ({
+                groupId: group.id,
+                name: group.name,
+                missing: quantity - (loose.get(group.id) % quantity),
+                price,
+            }))
+            .sort((a, b) => a.missing - b.missing)
+            .slice(0, 3);
+    },
+});

@@ -200,3 +200,72 @@ tour("ppg_remove_line_tour", [
     totalIs(4000),
     linesAre([`PPG Goma|1|${GROUP}|`, `PPG Sacapuntas|1|${GROUP}|`, `PPG Regla|2|${GROUP}|`]),
 ]);
+
+const HINT = ".o_promotion_group_hint_card";
+
+/** Espera una burbuja del grupo con ese texto. */
+function hintShown(text) {
+    return { content: `burbuja "${text}"`, trigger: `${HINT}:contains('${text}')` };
+}
+
+/** Espera que no haya ninguna burbuja de grupo. */
+function noHint() {
+    return { content: "sin burbuja de grupo", trigger: `body:not(:has(${HINT}))` };
+}
+
+tour("ppg_hint_missing_tour", [
+    add("PPG Lápiz"),
+    add("PPG Goma"),
+    add("PPG Sacapuntas"),
+    hintShown(`Te falta 1 para ${GROUP}`),
+    add("PPG Regla"),
+    totalIs(4000),
+    noHint(),
+]);
+
+tour("ppg_hint_dismiss_tour", [
+    add("PPG Lápiz"),
+    add("PPG Goma"),
+    hintShown(`Te faltan 2 para ${GROUP}`),
+    add("PPG Sacapuntas"),
+    hintShown(`Te falta 1 para ${GROUP}`),
+    { content: "descartar", trigger: ".o_promotion_group_hint_close", run: "click" },
+    noHint(),
+    {
+        content: "quitar y volver a agregar el sacapuntas",
+        trigger: ".product-list",
+        run: () => {
+            const line = order().get_orderlines().find((l) => l.product_id.name === "PPG Sacapuntas");
+            order().removeOrderline(line);
+        },
+    },
+    add("PPG Sacapuntas"),
+    noHint(),
+    {
+        content: "orden nueva",
+        trigger: ".product-list",
+        run: () => window.posmodel.add_new_order(),
+    },
+    add("PPG Lápiz"),
+    add("PPG Goma"),
+    add("PPG Sacapuntas"),
+    hintShown(`Te falta 1 para ${GROUP}`),
+]);
+
+tour("ppg_hint_inactive_tour", [
+    add("PPG Vencido A"),
+    add("PPG Ajeno A"),
+    noHint(),
+    add("PPG Lápiz"),
+    hintShown(`Te faltan 3 para ${GROUP}`),
+    {
+        content: "una sola burbuja",
+        trigger: ".product-list",
+        run: () => {
+            const cards = document.querySelectorAll(HINT).length;
+            if (cards !== 1) {
+                fail(`esperaba 1 burbuja, hay ${cards}`);
+            }
+        },
+    },
+]);
