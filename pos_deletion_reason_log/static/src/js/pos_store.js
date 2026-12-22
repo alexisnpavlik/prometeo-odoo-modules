@@ -210,7 +210,8 @@ patch(PosStore.prototype, {
             qty: line.get_quantity(),
             discount: line.get_discount(),
             price: line.get_unit_price(),
-            promotion: Boolean(line.promotion_pack_tmpl_id),
+            promotion: Boolean(line.promotion_pack_tmpl_id || line.promotion_group_id),
+            productQty: this._productQuantity(line),
         });
     },
 
@@ -240,6 +241,18 @@ patch(PosStore.prototype, {
         await this._resolvePriceChange(order, line, before);
     },
 
+    /**
+     * Unidades del producto de la línea sumadas en toda la orden. Cortar una línea en
+     * dos (lo que hacen las promociones) baja la cantidad de una pero no el total.
+     */
+    _productQuantity(line) {
+        const order = line.order_id;
+        const productId = line.product_id?.id;
+        return (order?.get_orderlines?.() || [])
+            .filter((other) => other.product_id?.id === productId)
+            .reduce((total, other) => total + other.get_quantity(), 0);
+    },
+
     async _resolveQtyReduction(order, line, before) {
         if (!this.config.require_reason_qty_reduction) {
             return;
@@ -247,6 +260,9 @@ patch(PosStore.prototype, {
         const currentQty = line.get_quantity ? line.get_quantity() : 0;
         if (currentQty >= before.qty) {
             return;
+        }
+        if (before.productQty !== undefined && this._productQuantity(line) >= before.productQty) {
+            return; // la línea se partió (promoción): las unidades siguen en la orden
         }
         const product = line.get_product();
         const reason = await askReason(this, _t("Motivo — Reducir cantidad"));
@@ -266,13 +282,13 @@ patch(PosStore.prototype, {
     },
 
     /**
-     * Descuento o precio puestos o sacados por una promoción (pos_promotions): no los hizo
+     * Descuento o precio puestos o sacados por una promoción (pos_promotions o pos_promotion_groups): no los hizo
      * el cajero, no se pide motivo. Se evalúa justo al comparar, porque la promoción se
      * recalcula después de seleccionar la línea. Un cambio manual le saca la marca de
      * promoción a la línea, así que ese sí se controla.
      */
     _isPromotionChange(line, before) {
-        const promotionApplied = Boolean(line.promotion_pack_tmpl_id);
+        const promotionApplied = Boolean(line.promotion_pack_tmpl_id || line.promotion_group_id);
         const promotionUndone = before.promotion && !line.get_discount() && line.price_type !== "manual";
         return promotionApplied || promotionUndone;
     },

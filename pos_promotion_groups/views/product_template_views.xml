@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_promotion_group" model="ir.ui.view">
+        <field name="name">product.template.form.promotion.group</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <group name="group_general" position="inside">
+                <field name="promotion_group_id" options="{'no_create': True}"
+                       groups="pos_promotion_groups.group_promotion_group_user"/>
+            </group>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,66 @@
+$o-ppg-hint-orange: #e8590c;
+
+@keyframes o-ppg-hint-in {
+    from { opacity: 0; transform: translateX(12px) scale(0.95); }
+    to { opacity: 1; transform: none; }
+}
+
+// Flota abajo a la derecha: arriba está la burbuja de pos_promotions si está instalado.
+.o_promotion_group_hints {
+    position: absolute;
+    bottom: 12px;
+    right: 24px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.o_promotion_group_hint_card {
+    position: relative;
+    min-width: 190px;
+    max-width: 300px;
+    padding: 8px 28px 8px 11px;
+    background: #fff;
+    color: #212529;
+    border-right: 4px solid $o-ppg-hint-orange;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    font-size: 12.5px;
+    line-height: 1.3;
+    animation: o-ppg-hint-in 0.3s ease-out;
+    pointer-events: auto;
+}
+
+.o_promotion_group_hint_close {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    font-size: 0.7rem;
+}
+
+.o_promotion_group_hint_text {
+    font-size: 13.5px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.o_promotion_group_hint_amount {
+    color: #495057;
+    white-space: nowrap;
+}
+
+// Teléfono: burbuja más angosta para tapar menos grilla.
+@media (max-width: 575.98px) {
+    .o_promotion_group_hint_card {
+        max-width: 60vw;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_promotion_group_hint_card {
+        animation: none;
+    }
+}
