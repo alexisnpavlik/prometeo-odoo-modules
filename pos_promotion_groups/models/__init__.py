@@ -2,6 +2,7 @@
 
 from . import promotion_group_branch
 from . import promotion_group
+from . import promotion_group_line
 from . import product_template
 from . import res_users
 from . import pos_session
