@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Promociones en grupo",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Sales/Point Of Sale",
     "summary": "Lleve N artículos cualesquiera de un grupo por un precio fijo",
     "description": """
         App Promociones en grupo: un grupo reúne muchos productos y fija una
         cantidad N y un precio. En la caja, cualquier combinación de N unidades
         del grupo se cobra ese precio (por ejemplo 4 artículos por $4.000).
-        Los productos se cargan en cantidad desde el grupo o se agregan a un
-        grupo desde la ficha del producto. Las sucursales donde vale y los
+        Los productos se agregan como líneas en el grupo, por nombre o código de
+        barras, o desde la ficha del producto. Un producto que ya está en otro
+        grupo no se puede agregar. Las sucursales donde vale y los
         avisos en el POS se configuran en el propio grupo.
 
         Reparto proporcional: el descuento es el mismo porcentaje sobre todas
@@ -44,7 +45,6 @@
         "data/promotion_group_branch_data.xml",
         "views/promotion_group_views.xml",
         "views/product_template_views.xml",
-        "wizard/promotion_group_add_products_views.xml",
         "views/menu_views.xml",
     ],
     "assets": {

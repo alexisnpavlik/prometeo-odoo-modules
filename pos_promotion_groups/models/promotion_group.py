@@ -25,31 +25,20 @@ class PromotionGroup(models.Model):
     date_to = fields.Date("Hasta")
     branch_ids = fields.Many2many(
         "pos.promotion.group.branch", "pos_promotion_group_branch_rel", "group_id", "branch_id", string="Sucursales")
+    line_ids = fields.One2many("pos.promotion.group.line", "group_id", string="Productos del grupo")
     product_tmpl_ids = fields.One2many("product.template", "promotion_group_id", string="Productos")
     product_count = fields.Integer("Productos", compute="_compute_product_count")
 
-    @api.depends("product_tmpl_ids")
+    @api.depends("line_ids")
     def _compute_product_count(self):
         """Cantidad de productos del grupo."""
         counts = {
             group.id: count
-            for group, count in self.env["product.template"].sudo()._read_group(
-                [("promotion_group_id", "in", self.ids)], ["promotion_group_id"], ["__count"])
+            for group, count in self.env["pos.promotion.group.line"].sudo()._read_group(
+                [("group_id", "in", self.ids)], ["group_id"], ["__count"])
         }
         for group in self:
             group.product_count = counts.get(group.id, 0)
-
-    def action_open_add_products(self):
-        """Abre el asistente para agregar productos a este grupo."""
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "name": "Agregar productos",
-            "res_model": "pos.promotion.group.add.products",
-            "view_mode": "form",
-            "target": "new",
-            "context": {"default_group_id": self.id},
-        }
 
     @api.constrains("quantity")
     def _check_quantity(self):
