@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="business_balance.ExpensesScreen">
+        <div class="o_bbl_expenses">
+            <div class="o_bbl_page">
+                <header class="o_bbl_top">
+                    <div class="o_bbl_month">
+                        <button type="button" class="btn btn-secondary" aria-label="Mes anterior" t-on-click="() => this.shiftMonth(-1)"><i class="fa fa-chevron-left"/></button>
+                        <span aria-live="polite" t-esc="periodLabel"/>
+                        <button type="button" class="btn btn-secondary" aria-label="Mes siguiente" t-att-disabled="isCurrentMonth" t-on-click="() => this.shiftMonth(1)"><i class="fa fa-chevron-right"/></button>
+                    </div>
+                    <select t-if="hasCompanies" class="form-select o_bbl_company" aria-label="Empresa" t-on-change="onCompanyChange">
+                        <option value="0" t-att-selected="!state.companyId">Todas las empresas</option>
+                        <option t-foreach="state.filters.companies" t-as="c" t-key="c.id" t-att-value="c.id"
+                                t-att-selected="c.id === state.companyId" t-esc="c.name"/>
+                    </select>
+                    <button type="button" class="btn btn-primary o_bbl_add" t-att-disabled="!state.data" t-on-click="addExpense">+ Agregar gasto</button>
+                </header>
+
+                <div t-if="state.failed" class="o_bbl_empty">
+                    <p>No se pudieron cargar los gastos.</p>
+                    <button type="button" class="btn btn-primary" t-on-click="load">Reintentar</button>
+                </div>
+
+                <div t-elif="state.data" t-att-class="{ o_bbl_loading: state.loading }">
+                    <t t-set="d" t-value="state.data"/>
+                    <t t-set="toReview" t-value="pending"/>
+
+                    <div t-if="d.mixed_currency" class="alert alert-warning mt-3 mb-0">
+                        Las empresas usan monedas distintas: los totales no se pueden sumar. Elegí una empresa.
+                    </div>
+                    <div class="o_bbl_total" t-esc="money(d.expenses)"/>
+                    <p class="o_bbl_note">
+                        gastados en el mes<t t-if="toReview.length"> · <t t-esc="money(pendingTotal)"/> sin revisar</t><t t-if="d.hidden_count"> · no incluye los reservados</t>
+                    </p>
+
+                    <section t-if="toReview.length" class="o_bbl_review">
+                        <div class="o_bbl_review_head">
+                            <div>
+                                <h2>Hay <t t-esc="toReview.length"/> <t t-esc="toReview.length === 1 ? 'gasto' : 'gastos'"/> para revisar</h2>
+                                <p><t t-esc="toReview.length === 1 ? 'Se cargó solo porque se repite' : 'Se cargaron solos porque se repiten'"/> todos los meses. ¿El monto sigue igual?</p>
+                            </div>
+                            <button t-if="toReview.length > 1" type="button" class="btn btn-secondary" t-att-disabled="state.saving"
+                                    t-on-click="() => this.confirmExpenses(toReview)">Están todos bien</button>
+                        </div>
+                        <div t-foreach="toReview" t-as="e" t-key="e.id" class="o_bbl_review_row">
+                            <t t-set="changing" t-value="state.reviewing and state.reviewing.id === e.id"/>
+                            <div class="o_bbl_review_name">
+                                <strong t-esc="e.name"/>
+                                <span><t t-if="!changing" t-esc="money(e.amount)"/><t t-if="showCompany"><t t-if="!changing"> · </t><t t-esc="e.company_name"/></t></span>
+                            </div>
+                            <t t-if="changing">
+                                <input type="text" inputmode="decimal" class="form-control o_bbl_review_input" t-att-aria-label="'Monto nuevo de ' + e.name"
+                                       t-model="state.reviewing.value" t-on-keydown="(ev) => this.onReviewKeydown(ev, e)"/>
+                                <button type="button" class="btn btn-primary" t-att-disabled="state.saving" t-on-click="() => this.saveReview(e)">Guardar</button>
+                                <button type="button" class="btn btn-secondary" t-on-click="() => { this.state.reviewing = null; }">Cancelar</button>
+                            </t>
+                            <t t-else="">
+                                <button type="button" class="btn btn-primary" t-att-disabled="state.saving" t-on-click="() => this.confirmExpenses([e])">Está bien</button>
+                                <button type="button" class="btn btn-secondary" t-on-click="() => this.startReview(e)">Cambiar monto</button>
+                            </t>
+                        </div>
+                    </section>
+
+                    <div class="o_bbl_tabs" role="tablist">
+                        <button type="button" role="tab" t-att-aria-selected="state.tab === 'month' ? 'true' : 'false'" t-on-click="() => { this.state.tab = 'month'; }">Gastos del mes</button>
+                        <button type="button" role="tab" t-att-aria-selected="state.tab === 'recurring' ? 'true' : 'false'" t-on-click="() => { this.state.tab = 'recurring'; }">Se repiten</button>
+                    </div>
+
+                    <t t-if="state.tab === 'month'" t-call="business_balance.ExpensesMonth"/>
+                    <t t-else="" t-call="business_balance.ExpensesRecurring"/>
+                </div>
+            </div>
+            <div class="o_bbl_flash" role="status"><span t-if="state.flash" t-esc="state.flash"/></div>
+        </div>
+    </t>
+
+    <!-- Gastos del mes: buscador, categorías y lista por día. Parámetro: d -->
+    <t t-name="business_balance.ExpensesMonth">
+        <div t-if="!d.expense_rows.length" class="o_bbl_empty">
+            <p>Todavía no hay gastos en <t t-esc="periodLabel"/>.</p>
+            <button type="button" class="btn btn-primary" t-on-click="addExpense">Cargar el primero</button>
+        </div>
+        <t t-else="">
+            <input type="search" class="form-control o_bbl_search" placeholder="Buscar un gasto" aria-label="Buscar un gasto" t-model="state.search"/>
+            <div class="o_bbl_chips" role="group" aria-label="Categorías">
+                <button type="button" t-att-aria-pressed="state.category ? 'false' : 'true'" t-on-click="() => { this.state.category = 0; }">Todas</button>
+                <button t-foreach="categories" t-as="c" t-key="c.id" type="button" t-att-aria-pressed="state.category === c.id ? 'true' : 'false'"
+                        t-on-click="() => { this.state.category = this.state.category === c.id ? 0 : c.id; }">
+                    <t t-esc="c.name"/> <small t-esc="c.hidden ? 'Reservado' : money(c.total)"/>
+                </button>
+            </div>
+            <t t-set="groups" t-value="days"/>
+            <div t-if="!groups.length" class="o_bbl_empty"><p>Ningún gasto coincide con lo que buscás.</p></div>
+            <section t-foreach="groups" t-as="day" t-key="day.date">
+                <h3 class="o_bbl_day" t-esc="day.label"/>
+                <div class="o_bbl_list">
+                    <t t-foreach="day.rows" t-as="e" t-key="e.id">
+                        <t t-call="business_balance.ExpensesRow">
+                            <t t-set="row" t-value="e"/>
+                            <t t-set="note" t-value="expenseNote(e)"/>
+                            <t t-set="tag" t-value="e.state === 'to_confirm' ? 'Sin revisar' : ''"/>
+                            <t t-set="kind" t-value="'expense'"/>
+                        </t>
+                    </t>
+                </div>
+            </section>
+        </t>
+    </t>
+
+    <!-- Gastos que se repiten todos los meses. Parámetro: d -->
+    <t t-name="business_balance.ExpensesRecurring">
+        <div class="o_bbl_recurring_head">
+            <p>Se cargan solos cada mes, el día elegido.</p>
+            <button type="button" class="btn btn-secondary" t-on-click="addRecurring">+ Agregar uno que se repite</button>
+        </div>
+        <div t-if="!d.recurrings.length" class="o_bbl_empty"><p>Todavía no hay ninguno. Sirve para el alquiler, internet o el contador.</p></div>
+        <div t-else="" class="o_bbl_list">
+            <t t-foreach="d.recurrings" t-as="r" t-key="r.id">
+                <t t-call="business_balance.ExpensesRow">
+                    <t t-set="row" t-value="r"/>
+                    <t t-set="note" t-value="recurringNote(r)"/>
+                    <t t-set="tag" t-value="r.paused ? 'En pausa' : ''"/>
+                    <t t-set="kind" t-value="'recurring'"/>
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <!-- Una fila: se toca para abrirla, salvo que sea reservada. Parámetros: row, note, tag, kind ('expense' o 'recurring') -->
+    <t t-name="business_balance.ExpensesRow">
+        <div t-if="row.hidden" class="o_bbl_row" title="El monto lo ven solo los usuarios con permiso de ver la rentabilidad">
+            <span class="o_bbl_row_name"><t t-esc="row.name"/><small t-esc="note"/></span>
+            <span class="o_bbl_muted"><i class="fa fa-lock me-1"/>Reservado</span>
+        </div>
+        <button t-else="" type="button" class="o_bbl_row" t-on-click="() => kind === 'expense' ? this.openExpense(row) : this.openRecurring(row)">
+            <span class="o_bbl_row_name"><t t-esc="row.name"/><small t-esc="note"/></span>
+            <span t-if="tag" class="o_bbl_tag" t-esc="tag"/>
+            <strong t-esc="money(row.amount)"/>
+            <i class="fa fa-chevron-right o_bbl_muted"/>
+        </button>
+    </t>
+</templates>

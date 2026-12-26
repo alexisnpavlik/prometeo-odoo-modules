@@ -29,15 +29,15 @@ export function currentPeriod() {
 }
 
 /** Suma `delta` meses a un período "YYYY-MM-01". */
-function shiftPeriod(period, delta) {
+export function shiftPeriod(period, delta) {
     const [y, m] = period.split("-").map(Number);
     const index = y * 12 + (m - 1) + delta;
     return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-01`;
 }
 
 /**
- * Lo que comparten las dos apps: filtros de mes y empresa, carga de datos, formato y las tablas
- * de gastos en modo lectura. Cada app define su ruta; solo Gastos prende `canEdit`.
+ * Base de la app Rentabilidad: filtros de mes y empresa, carga de datos, formato y las tablas de
+ * gastos en modo lectura. La app Gastos tiene su propia pantalla y de acá usa solo las fechas.
  */
 export class BblScreen extends Component {
     static props = ["*"];
@@ -182,21 +182,6 @@ export class BblScreen extends Component {
         return `${capitalize(monthName(period))} ${period.slice(0, 4)}`;
     }
 
-    /** La pantalla permite cargar y corregir. Apagado, las tablas de gastos son solo datos. */
-    get canEdit() {
-        return false;
-    }
-
-    /** Una fila reservada (sueldos) llega sin monto: no se abre ni se toca. */
-    canOpen(row) {
-        return this.canEdit && !row.hidden;
-    }
-
-    /** Edición en la fila: la implementa la app Gastos. */
-    isEditing() {
-        return false;
-    }
-
     get showCompanySelector() {
         return this.state.filters.companies.length > 1;
     }
@@ -239,9 +224,6 @@ export class BblScreen extends Component {
         const lines = [`Cargado por ${row.created_by || "el sistema"} el ${when(row.created_on)}`];
         if (row.edited_on) {
             lines.push(`Última modificación: ${row.edited_by || "el sistema"}, el ${when(row.edited_on)}`);
-        }
-        if (this.canOpen(row)) {
-            lines.push("Tocá para ver el historial");
         }
         return lines.join("\n");
     }

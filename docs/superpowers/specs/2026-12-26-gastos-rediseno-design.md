@@ -25,9 +25,9 @@ La pantalla de Gastos se heredó de Rentabilidad: es un tablero para mirar, y Ga
 3. **Gastos del mes:** buscador, categorías como botones con su monto (filtran y muestran en qué se gasta) y lista agrupada por día. Los pendientes también figuran, con "sin revisar". Los reservados dicen "Reservado" y no se abren.
 4. **Se repiten:** los gastos fijos con su día y si están en pausa.
 5. **Ventana de carga y corrección:** monto primero, categorías como botones, detalle opcional (vacío = nombre de la categoría), fecha de hoy y "Se repite todos los meses". Al corregir suma Historial y Anular; en los fijos, Pausar y Eliminar. Anular y Eliminar piden confirmación. Se mantiene el aviso de categoría reservada antes de guardar.
-6. **Aspecto:** colores y tipografía de Odoo, incluido su modo oscuro; sin barra lateral, tarjetas ni tema propio.
+6. **Aspecto:** colores y tipografía de Odoo (Community no trae modo oscuro, así que se ve siempre clara); sin barra lateral, tarjetas ni tema propio.
 
-Avisos: cada guardado confirma con una notificación. Si falla, se muestra el error y la ventana queda abierta con lo escrito.
+Avisos: cada guardado confirma con un texto breve abajo, que no tapa los botones como las notificaciones de Odoo. Si falla, se muestra el error y la ventana queda abierta con lo escrito.
 
 ## Detalles técnicos
 - `ExpensesScreen` deja de extender `BblScreen` y pasa a `static/src/expenses_screen/` con sus propios estilos. Mantiene la ruta `/business_balance/expenses` y el tag de la acción.

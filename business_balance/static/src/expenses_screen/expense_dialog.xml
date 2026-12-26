@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="business_balance.ExpenseDialog">
+        <Dialog title="title" size="'md'">
+            <div class="o_bbl_form" t-on-keydown="onKeydown" t-on-input="onInput">
+                <label for="bbl_amount">¿Cuánto?</label>
+                <div class="o_bbl_amount">
+                    <span t-esc="props.currencySymbol"/>
+                    <input id="bbl_amount" data-error="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" class="form-control"
+                           t-ref="amount" t-model="state.amount" t-att-class="{'is-invalid': state.errors.amount}"/>
+                </div>
+                <div t-if="state.errors.amount" class="o_bbl_error" role="alert" t-esc="state.errors.amount"/>
+                <div t-elif="amountPreview" class="o_bbl_hint">Son <t t-esc="amountPreview"/></div>
+
+                <div class="o_bbl_label" id="bbl_category_label">¿En qué?</div>
+                <div class="o_bbl_chips" role="group" aria-labelledby="bbl_category_label">
+                    <button t-foreach="props.categories" t-as="c" t-key="c.id" type="button"
+                            t-att-aria-pressed="state.categoryId === c.id ? 'true' : 'false'" t-on-click="() => this.pickCategory(c.id)" t-esc="c.name"/>
+                    <button type="button" t-att-aria-pressed="state.categoryId === NEW_CATEGORY ? 'true' : 'false'"
+                            t-on-click="() => this.pickCategory(NEW_CATEGORY)">+ Nueva</button>
+                </div>
+                <input t-if="state.categoryId === NEW_CATEGORY" type="text" class="form-control mt-2" placeholder="Nombre de la categoría nueva"
+                       aria-label="Nombre de la categoría nueva" data-error="category" t-model="state.newCategory"/>
+                <div t-if="state.errors.category" class="o_bbl_error" role="alert" t-esc="state.errors.category"/>
+                <div t-if="willHide" class="alert alert-warning mt-2 mb-0">
+                    Categoría reservada: después de guardar no vas a poder ver ni cambiar el monto. Revisalo antes.
+                </div>
+
+                <label for="bbl_name">Detalle (opcional)</label>
+                <input id="bbl_name" type="text" class="form-control" placeholder="Ej.: factura de luz" t-model="state.name"/>
+
+                <t t-if="isExpense">
+                    <label for="bbl_date">¿Cuándo?</label>
+                    <input id="bbl_date" data-error="date" type="date" class="form-control" t-model="state.date" t-att-class="{'is-invalid': state.errors.date}"/>
+                    <div t-if="state.errors.date" class="o_bbl_error" role="alert" t-esc="state.errors.date"/>
+                </t>
+                <t t-else="">
+                    <label for="bbl_day">¿Qué día del mes?</label>
+                    <input id="bbl_day" data-error="day" type="number" min="1" max="28" class="form-control" t-model="state.day" t-att-class="{'is-invalid': state.errors.day}"/>
+                    <div t-if="state.errors.day" class="o_bbl_error" role="alert" t-esc="state.errors.day"/>
+                </t>
+
+                <t t-if="props.companies.length">
+                    <label for="bbl_company">¿De qué empresa?</label>
+                    <select id="bbl_company" data-error="company" class="form-select" t-att-class="{'is-invalid': state.errors.company}" t-model.number="state.companyId">
+                        <option value="0">Elegí una…</option>
+                        <option t-foreach="props.companies" t-as="c" t-key="c.id" t-att-value="c.id" t-esc="c.name"/>
+                    </select>
+                    <div t-if="state.errors.company" class="o_bbl_error" role="alert" t-esc="state.errors.company"/>
+                </t>
+
+                <div t-if="isExpense and !props.record" class="form-check o_bbl_repeat">
+                    <input id="bbl_repeat" type="checkbox" class="form-check-input" t-model="state.repeat"/>
+                    <label for="bbl_repeat" class="form-check-label">Se repite todos los meses</label>
+                </div>
+                <p t-if="!isExpense and props.record" class="o_bbl_hint mt-3">El cambio vale para los meses que vienen. Los gastos ya cargados no cambian.</p>
+
+                <div t-if="props.record" class="o_bbl_more">
+                    <p t-esc="author"/>
+                    <div t-if="state.removing" class="alert alert-danger mb-0" role="alert">
+                        <p t-if="isExpense">¿Anular este gasto? Deja de contar en el mes y queda en el historial.</p>
+                        <p t-else="">¿Eliminarlo? Deja de cargarse cada mes. Los gastos ya cargados no se tocan.</p>
+                        <button type="button" class="btn btn-danger me-2" t-att-disabled="state.busy" t-on-click="() => this.submit(props.onRemove)"><t t-esc="isExpense ? 'Sí, anular' : 'Sí, eliminar'"/></button>
+                        <button type="button" class="btn btn-secondary" t-on-click="() => { this.state.removing = false; }">Volver</button>
+                    </div>
+                    <div t-else="" class="o_bbl_links">
+                        <button t-if="props.onTogglePause" type="button" class="btn btn-link" t-att-disabled="state.busy" t-on-click="() => this.submit(props.onTogglePause)"><t t-esc="props.record.paused ? 'Reanudar' : 'Pausar'"/></button>
+                        <button type="button" class="btn btn-link" t-on-click="showHistory">Ver historial</button>
+                        <button type="button" class="btn btn-link o_bbl_remove" t-on-click="() => { this.state.removing = true; }"><t t-esc="isExpense ? 'Anular gasto' : 'Eliminar'"/></button>
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" t-on-click="save" t-att-disabled="state.busy"><t t-esc="isPending ? 'Guardar y confirmar' : 'Guardar'"/></button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

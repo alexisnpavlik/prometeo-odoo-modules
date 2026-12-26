@@ -22,14 +22,6 @@ export function formatAmountInput(value) {
     return Number(value).toLocaleString("es-AR", { useGrouping: false, maximumFractionDigits: 2 });
 }
 
-/**
- * Empresa donde se crea un gasto o fijo: la elegida en el diálogo, si no la del filtro,
- * y si el filtro es "Todas" la empresa del usuario. Nunca null (company_id es obligatorio).
- */
-export function pickCompany(dialogCompany, filterCompany, defaultCompany) {
-    return Number(dialogCompany) || Number(filterCompany) || defaultCompany;
-}
-
 const MONTHS = [
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
