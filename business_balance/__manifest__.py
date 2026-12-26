@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Rentabilidad",
-    "version": "18.0.2.6.1",
+    "version": "18.0.2.7.0",
     "category": "Accounting",
     "summary": "Rentabilidad del negocio: ventas, compras y gastos en una pantalla",
     "description": """
@@ -34,6 +34,7 @@
     "assets": {
         "web.assets_backend": [
             "business_balance/static/src/profit_screen/*",
+            "business_balance/static/src/expenses_screen/*",
         ],
     },
     "installable": True,

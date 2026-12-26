@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <!-- Piezas que comparten las apps Rentabilidad y Gastos -->
+    <!-- Piezas de la app Rentabilidad -->
 
     <!-- Ícono de ayuda con tooltip, igual que en los dashboards de métricas. Parámetro: tip -->
     <t t-name="business_balance.InfoTip">
@@ -15,36 +15,7 @@
         </div>
     </t>
 
-    <!-- Menú de acciones de una fila. Parámetros: row, kind ('expense' o 'recurring') -->
-    <t t-name="business_balance.RowMenu">
-        <Dropdown position="'bottom-end'">
-            <button class="btn btn-secondary btn-icon-only bbl-row-menu" title="Más acciones">
-                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-            </button>
-            <t t-set-slot="content">
-                <t t-if="kind === 'expense'">
-                    <DropdownItem onSelected="() => this.openExpenseDialog(row)">Editar</DropdownItem>
-                    <DropdownItem onSelected="() => this.openHistory(row, 'expense')">Ver historial</DropdownItem>
-                    <DropdownItem onSelected="() => this.cancelExpense(row)" class="'text-danger'">Anular</DropdownItem>
-                </t>
-                <t t-else="">
-                    <DropdownItem onSelected="() => this.openRecurringDialog(row)">Editar</DropdownItem>
-                    <DropdownItem onSelected="() => this.toggleRecurringPause(row)"><t t-esc="row.paused ? 'Reanudar' : 'Pausar'"/></DropdownItem>
-                    <DropdownItem onSelected="() => this.openHistory(row, 'recurring')">Ver historial</DropdownItem>
-                    <DropdownItem onSelected="() => this.deleteRecurring(row)" class="'text-danger'">Eliminar</DropdownItem>
-                </t>
-            </t>
-        </Dropdown>
-    </t>
-
-    <!-- Quién cargó y quién modificó una fila; en la app Gastos abre su historial. Parámetros: row, kind -->
-    <t t-name="business_balance.Author">
-        <button t-if="canOpen(row)" type="button" class="bbl-author" t-att-title="authorTitle(row)" t-on-click="() => this.openHistory(row, kind)">
-            <t t-call="business_balance.AuthorLines"/>
-        </button>
-        <div t-else="" class="bbl-author bbl-author-plain" t-att-title="authorTitle(row)"><t t-call="business_balance.AuthorLines"/></div>
-    </t>
-
+    <!-- Quién cargó y quién modificó una fila. Parámetro: row -->
     <t t-name="business_balance.AuthorLines">
         <span class="bbl-author-line">
             <span class="bbl-author-name" t-esc="row.created_by || 'Automático'"/>
@@ -170,7 +141,6 @@
             </div>
 
             <div class="header-right">
-                <button t-if="canEdit" class="btn btn-primary bbl-add-btn" t-on-click="() => this.openExpenseDialog()">+ Agregar gasto</button>
                 <button class="sidebar-toggle" t-on-click="toggleFilters" title="Filtros">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -220,26 +190,21 @@
         </div>
     </t>
 
-    <!-- Gastos del mes y gastos fijos: editables con canEdit, si no solo datos. Parámetro: d -->
+    <!-- Gastos del mes y gastos fijos, solo para ver: se cargan en la app Gastos. Parámetro: d -->
     <t t-name="business_balance.ExpenseTables">
         <!-- ============ GASTOS DEL MES ============ -->
         <div class="glass-panel padded">
             <div class="section-header">
                 <div>
                     <h3>Gastos del mes</h3>
-                    <p class="section-sub" t-esc="canEdit ? 'Tocá la descripción o el monto para corregirlos' : 'Se cargan y corrigen en la app Gastos'"/>
+                    <p class="section-sub">Se cargan y corrigen en la app Gastos</p>
                 </div>
                 <t t-call="business_balance.InfoTip">
                     <t t-set="tip" t-value="'Los gastos fijos aparecen solos como A CONFIRMAR: revisá el monto y confirmalo. Un gasto anulado deja de contar pero queda en el historial.'"/>
                 </t>
             </div>
-            <div t-if="canEdit" class="filter-row bbl-actions">
-                <button class="btn btn-secondary" t-if="d.pending_count" t-on-click="confirmAll">Confirmar todos (<t t-esc="d.pending_count"/>)</button>
-                <button class="btn btn-primary" t-on-click="() => this.openExpenseDialog()">+ Agregar gasto</button>
-            </div>
             <div t-if="!d.expense_rows.length" class="bbl-empty">
-                <t t-esc="canEdit ? 'Todavía no cargaste gastos este mes.' : 'Sin gastos cargados este mes.'"/>
-                <button t-if="canEdit" class="btn btn-secondary bbl-empty-btn" t-on-click="() => this.openExpenseDialog()">Cargar el primero</button>
+                Sin gastos cargados este mes.
             </div>
             <div t-else="" class="table-responsive">
                 <table class="data-table">
@@ -252,7 +217,6 @@
                             <th class="num">Monto</th>
                             <th>Estado</th>
                             <th>Cargado por</th>
-                            <th t-if="canEdit" class="bbl-col-menu"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -260,32 +224,20 @@
                             <tr t-att-class="e.state === 'to_confirm' ? 'bbl-row-pending' : ''">
                                 <td class="cell-secondary"><t t-esc="formatDate(e.date)"/></td>
                                 <td class="cell-strong cell-text">
-                                    <input t-if="isEditing(e, 'name')" type="text" class="bbl-inline-input"
-                                           t-model="state.editing.value" t-on-keydown="onEditKeydown" t-on-blur="commitEdit"/>
-                                    <span t-else="" t-att-class="canOpen(e) ? 'bbl-editable' : ''" t-on-click="() => this.canOpen(e) and this.startEdit(e, 'name')" t-att-title="canOpen(e) ? 'Clic para editar' : ''">
-                                        <t t-esc="e.name"/>
-                                        <span t-if="e.recurring" class="bbl-rec-tag" title="Se repite todos los meses">fijo</span>
-                                    </span>
+                                    <t t-esc="e.name"/>
+                                    <span t-if="e.recurring" class="bbl-rec-tag" title="Se repite todos los meses">fijo</span>
                                 </td>
                                 <td class="cell-secondary"><t t-esc="e.category_name"/></td>
                                 <td class="cell-secondary" t-if="showCompanyColumn"><t t-esc="e.company_name"/></td>
                                 <td class="num">
-                                    <input t-if="isEditing(e, 'amount')" type="text" inputmode="decimal" class="bbl-inline-input bbl-inline-amount"
-                                           t-model="state.editing.value" t-on-keydown="onEditKeydown" t-on-blur="commitEdit"/>
-                                    <t t-elif="e.hidden" t-call="business_balance.Hidden"/>
-                                    <span t-elif="canEdit" class="bbl-editable cell-strong" t-on-click="() => this.startEdit(e, 'amount')" title="Clic para editar"><t t-esc="money(e.amount)"/></span>
+                                    <t t-if="e.hidden" t-call="business_balance.Hidden"/>
                                     <span t-else="" class="cell-strong"><t t-esc="money(e.amount)"/></span>
                                 </td>
                                 <td>
-                                    <button t-if="e.state === 'to_confirm' and canOpen(e)" class="stock-badge critico bbl-badge-btn"
-                                            t-on-click="() => this.confirmExpenses([e.id])" title="Confirmar este monto">A confirmar ✓</button>
-                                    <span t-elif="e.state === 'to_confirm'" class="stock-badge critico">A confirmar</span>
+                                    <span t-if="e.state === 'to_confirm'" class="stock-badge critico">A confirmar</span>
                                     <span t-else="" class="stock-badge bbl-ok">Confirmado</span>
                                 </td>
-                                <td class="bbl-col-author"><t t-call="business_balance.Author"><t t-set="row" t-value="e"/><t t-set="kind" t-value="'expense'"/></t></td>
-                                <td t-if="canEdit" class="bbl-col-menu">
-                                    <t t-if="canOpen(e)" t-call="business_balance.RowMenu"><t t-set="row" t-value="e"/><t t-set="kind" t-value="'expense'"/></t>
-                                </td>
+                                <td class="bbl-col-author"><div class="bbl-author" t-att-title="authorTitle(e)"><t t-call="business_balance.AuthorLines"><t t-set="row" t-value="e"/></t></div></td>
                             </tr>
                         </t>
                     </tbody>
@@ -304,11 +256,8 @@
                     <t t-set="tip" t-value="'El monto sigue al último gasto que corregiste. Editar el fijo cambia el monto de los meses que vienen. Pausado: no se genera hasta reanudarlo.'"/>
                 </t>
             </div>
-            <div t-if="canEdit" class="filter-row bbl-actions">
-                <button class="btn btn-secondary" t-on-click="() => this.openRecurringDialog()">+ Nuevo fijo</button>
-            </div>
             <div t-if="!d.recurrings.length" class="bbl-empty">
-                Sin gastos fijos.<t t-if="canEdit"> Al cargar un gasto podés marcar "Se repite todos los meses".</t>
+                Sin gastos fijos.
             </div>
             <div t-else="" class="table-responsive">
                 <table class="data-table">
@@ -322,7 +271,6 @@
                             <th class="num">Próximo mes</th>
                             <th>Estado</th>
                             <th>Cargado por</th>
-                            <th t-if="canEdit" class="bbl-col-menu"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -338,10 +286,7 @@
                                     <span t-if="r.paused" class="stock-badge bbl-muted-badge">Pausado</span>
                                     <span t-else="" class="stock-badge bbl-ok">Activo</span>
                                 </td>
-                                <td class="bbl-col-author"><t t-call="business_balance.Author"><t t-set="row" t-value="r"/><t t-set="kind" t-value="'recurring'"/></t></td>
-                                <td t-if="canEdit" class="bbl-col-menu">
-                                    <t t-if="canOpen(r)" t-call="business_balance.RowMenu"><t t-set="row" t-value="r"/><t t-set="kind" t-value="'recurring'"/></t>
-                                </td>
+                                <td class="bbl-col-author"><div class="bbl-author" t-att-title="authorTitle(r)"><t t-call="business_balance.AuthorLines"><t t-set="row" t-value="r"/></t></div></td>
                             </tr>
                         </t>
                     </tbody>
