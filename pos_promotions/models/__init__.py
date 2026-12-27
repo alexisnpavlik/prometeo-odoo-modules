@@ -8,3 +8,4 @@ from . import product_template
 from . import promotion_branch
 from . import promotion_pack_line
 from . import res_users
+from . import account_move_line

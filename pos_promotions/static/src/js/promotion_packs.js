@@ -4,6 +4,10 @@ import { PosOrder } from "@point_of_sale/app/models/pos_order";
 import { PosOrderline } from "@point_of_sale/app/models/pos_order_line";
 import { PosStore } from "@point_of_sale/app/store/pos_store";
 import { patch } from "@web/core/utils/patch";
+import { roundDecimals } from "@web/core/utils/numbers";
+
+// Con menos decimales el total de la promoción no cierra: 11,11% de 3 × $1.500 da $4.000,05.
+const DISCOUNT_DIGITS = 8;
 
 const recordId = (value) => (value && typeof value === "object" ? value.id : value);
 
@@ -93,11 +97,11 @@ patch(PosOrder.prototype, {
         return kept;
     },
 
-    /** Parte la línea: queda con `qty` unidades y el resto va a una línea nueva sin descuento. */
+    /** Parte la línea: queda con `qty` unidades y el resto va a una línea nueva sin descuento (la devuelve). */
     _splitPromotionPackLine(line, qty) {
         const rest = line.get_quantity() - qty;
         line.set_quantity(qty);
-        this.models["pos.order.line"].create({
+        return this.models["pos.order.line"].create({
             order_id: this,
             product_id: line.product_id,
             qty: rest,
@@ -108,6 +112,68 @@ patch(PosOrder.prototype, {
             tax_ids: line.tax_ids.map((tax) => ["link", tax]),
             attribute_value_ids: (line.attribute_value_ids || []).map((value) => ["link", value]),
         });
+    },
+
+    /**
+     * Pone el descuento o el recargo en las líneas de promociones que comparten productos
+     * para que sumen exacto `target`: todas llevan su parte y una absorbe el redondeo.
+     * Cada entrada: {line, take, unitPrice, share (parte descontada; negativa si es recargo), pack}.
+     */
+    _settlePromotionPackLines(entries, target) {
+        const currencyDigits = this.currency?.decimal_places ?? 2;
+        const priceDigits =
+            this.models["decimal.precision"].find((dp) => dp.name === "Product Price")?.digits ?? 2;
+        const roundPerLine = this.company.tax_calculation_rounding_method === "round_per_line";
+        const discountFor = (share) =>
+            Math.min(Math.max(roundDecimals(share * 100, DISCOUNT_DIGITS), 0), 100);
+        const surchargePrice = ({ unitPrice, share }) => roundDecimals(unitPrice * (1 - share), priceDigits);
+        // Con redondeo global Odoo suma las líneas sin redondear: acá se suma igual que él.
+        const amountOf = (entry) => {
+            const amount = entry.share < 0
+                ? entry.take * surchargePrice(entry)
+                : entry.take * entry.unitPrice * (1 - discountFor(entry.share) / 100);
+            return roundPerLine ? roundDecimals(amount, currencyDigits) : amount;
+        };
+        const apply = (entry, line = entry.line, price = surchargePrice(entry)) => {
+            if (entry.share < 0) {
+                // Recargo: Odoo no acepta descuentos negativos, se sube el precio unitario.
+                line.set_unit_price(price);
+            } else {
+                line.set_discount(discountFor(entry.share));
+            }
+            line.update({ promotion_pack_tmpl_id: entry.pack });
+        };
+
+        // Absorbe una línea con descuento (llega a cualquier importe); si no hay, una con recargo.
+        const absorber =
+            entries.findLast((entry) => entry.share > 0) || entries.findLast((entry) => entry.share < 0);
+        let rest = roundDecimals(target, currencyDigits);
+        for (const entry of entries) {
+            if (entry !== absorber) {
+                apply(entry);
+                rest -= amountOf(entry);
+            }
+        }
+        if (!absorber) {
+            return;
+        }
+        const { line, take, unitPrice } = absorber;
+        if (absorber.share > 0) {
+            absorber.share = 1 - rest / (take * unitPrice);
+            apply(absorber);
+            return;
+        }
+        rest = roundDecimals(rest, currencyDigits);
+        const price = roundDecimals(rest / take, priceDigits);
+        const exact = roundDecimals(price * take, currencyDigits) === rest;
+        if (exact || take <= 1 || !Number.isInteger(take)) {
+            apply(absorber, line, price);
+            return;
+        }
+        // $4.000 / 3 no cierra con 2 decimales: una unidad sola se lleva la diferencia.
+        const single = this._splitPromotionPackLine(line, take - 1);
+        apply(absorber);
+        apply(absorber, single, rest - (take - 1) * surchargePrice(absorber));
     },
 
     /**
@@ -150,6 +216,8 @@ patch(PosOrder.prototype, {
             const packed = new Map();
             const saving = new Map();
             const packByProduct = new Map();
+            // Packs que comparten productos cierran juntos: {target, ids}, uno por producto.
+            const settlements = new Map();
             // El precio normal es el de la lista de la orden (precio de la sucursal); la
             // promoción descuenta sobre él sin tocarla.
             const packs = this._getActivePromotionPacks()
@@ -172,6 +240,14 @@ patch(PosOrder.prototype, {
                     continue;
                 }
                 const ratio = 1 - pack.price / pack.regular;
+                const settlement = { target: times * pack.price, ids: new Set(pack.components.map((c) => c.product.id)) };
+                for (const other of new Set([...settlement.ids].map((id) => settlements.get(id)))) {
+                    if (other) {
+                        settlement.target += other.target;
+                        other.ids.forEach((id) => settlement.ids.add(id));
+                    }
+                }
+                settlement.ids.forEach((id) => settlements.set(id, settlement));
                 for (const c of pack.components) {
                     const id = c.product.id;
                     const units = times * c.qty;
@@ -182,13 +258,16 @@ patch(PosOrder.prototype, {
                 }
             }
 
+            const entriesBySettlement = new Map();
             for (const [id, units] of packed) {
-                // Odoo guarda el descuento con 2 decimales: el total puede diferir del pack en centavos.
                 // Un producto a $0 en la lista no lleva parte del descuento ni del recargo
                 // (sin esto, 0 / 0 da NaN y Odoo rompe al recibir el precio).
                 const base = units * unitPrice.get(id);
                 const share = base ? saving.get(id) / base : 0;
-                const discount = Math.round(share * 10000) / 100;
+                const settlement = settlements.get(id);
+                if (!entriesBySettlement.has(settlement)) {
+                    entriesBySettlement.set(settlement, []);
+                }
                 let remaining = units;
                 for (const line of lines.filter((l) => l.product_id.id === id)) {
                     if (remaining <= 0) {
@@ -198,15 +277,14 @@ patch(PosOrder.prototype, {
                     if (take < line.get_quantity()) {
                         this._splitPromotionPackLine(line, take);
                     }
-                    if (discount >= 0) {
-                        line.set_discount(discount);
-                    } else {
-                        // Recargo: Odoo no acepta descuentos negativos, se sube el precio unitario.
-                        line.set_unit_price(unitPrice.get(id) * (1 - share));
-                    }
-                    line.update({ promotion_pack_tmpl_id: packByProduct.get(id) });
+                    entriesBySettlement.get(settlement).push({
+                        line, take, share, unitPrice: unitPrice.get(id), pack: packByProduct.get(id),
+                    });
                     remaining -= take;
                 }
+            }
+            for (const [settlement, entries] of entriesBySettlement) {
+                this._settlePromotionPackLines(entries, settlement.target);
             }
         } finally {
             this._applyingPromotionPacks = false;
@@ -336,6 +414,13 @@ patch(PosOrderline.prototype, {
         if (this.promotion_pack_tmpl_id && !this.order_id?._applyingPromotionPacks) {
             this.update({ promotion_pack_tmpl_id: false });
         }
+    },
+
+    /** Descuento para mostrar: 2 decimales (el guardado lleva más para que el total cierre). */
+    get_discount_str() {
+        const shown = roundDecimals(this.discount || 0, 2);
+        // Un 99,999% no es gratis: Odoo muestra "Free" cuando el texto es "100".
+        return shown ? String(shown === 100 && this.discount < 100 ? 99.99 : shown) : "";
     },
 
     set_discount(discount) {

@@ -384,3 +384,27 @@ tour("ppg_split_keeps_note_tour", [
     },
     totalIs(4900),
 ]);
+
+// 3 × 3200 en productos distintos por 8000 (16,67%) y 3 × 1300 por 4000 (recargo: 4000 / 3).
+tour("ppg_exact_total_tour", [
+    add("PPG Exacto A"),
+    add("PPG Exacto B"),
+    add("PPG Exacto C"),
+    totalIs(8000),
+    add("PPG Recargo A", 3),
+    totalIs(12000),
+    {
+        content: "descuento con 2 decimales en pantalla",
+        trigger: ".product-list",
+        run: () => {
+            const long = order().get_orderlines().map((l) => l.get_discount_str()).find((d) => /\.\d{3}/.test(d));
+            if (long) {
+                fail(`descuento con decimales de más: ${long}`);
+            }
+        },
+    },
+    ProductScreen.clickPayButton(),
+    PaymentScreen.clickPaymentMethod("Bank"),
+    PaymentScreen.clickValidate(),
+    ReceiptScreen.isShown(),
+]);
