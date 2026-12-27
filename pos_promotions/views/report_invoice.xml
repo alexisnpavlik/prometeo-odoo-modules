@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- El descuento se guarda sin redondear: en el PDF se muestra con 2 decimales. -->
+    <template id="report_invoice_document_discount" inherit_id="account.report_invoice_document">
+        <xpath expr="//span[@t-field='line.discount']" position="attributes">
+            <attribute name="t-options">{'widget': 'float', 'precision': 2}</attribute>
+        </xpath>
+    </template>
+</odoo>

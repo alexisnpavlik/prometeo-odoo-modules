@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Promociones",
-    "version": "18.0.2.7.3",
+    "version": "18.0.2.8.0",
     "category": "Sales/Point Of Sale",
     "summary": "App Promociones: uno o varios productos juntos a un precio",
     "description": """
@@ -40,6 +40,7 @@
         "data/promotion_branch_data.xml",
         "views/promotion_pack_views.xml",
         "views/menu_views.xml",
+        "views/report_invoice.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [

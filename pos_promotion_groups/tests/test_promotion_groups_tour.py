@@ -159,6 +159,37 @@ class TestPromotionGroupsTour(TestPointOfSaleHttpCommon):
         self.assertEqual(order.amount_total, 4000.00)
         self.assertTrue(all(line.promotion_group_id == group for line in order.lines))
 
+    def _run_exact_total(self, method):
+        """Grupos que no dan un porcentaje redondo: $12.000 exactos en la caja, la factura y la devolución."""
+        self.company.tax_calculation_rounding_method = method
+        branch = self.env["pos.promotion.group.branch"]._for_companies(self.company)
+        for name, price, items in (
+            ("PPG Exacto 3 x $8.000", 8000, (("PPG Exacto A", 3200), ("PPG Exacto B", 3200), ("PPG Exacto C", 3200))),
+            ("PPG Recargo 3 x $4.000", 4000, (("PPG Recargo A", 1300),)),
+        ):
+            group = self.env["pos.promotion.group"].create({
+                "name": name, "quantity": 3, "price": price, "branch_ids": [Command.set(branch.ids)]})
+            for product, list_price in items:
+                self.env["product.product"].create({
+                    **self.product_values, "name": product, "list_price": list_price,
+                    "promotion_group_id": group.id})
+        self.start_pos_tour("ppg_exact_total_tour")
+        order = self.env["pos.order"].search([("config_id", "=", self.main_pos_config.id)], order="id desc", limit=1)
+        self.assertEqual(order.amount_total, 12000)
+        order.partner_id = self.env["res.partner"].create({"name": "PPG Cliente"})
+        order.action_pos_order_invoice()
+        self.assertEqual(order.account_move.amount_total, 12000)
+        refund = self.env["pos.order"].browse(order.refund()["res_id"])
+        self.assertEqual(refund.amount_total, -12000)
+
+    def test_exact_total_round_globally(self):
+        """Impuestos redondeados por documento (Mega)."""
+        self._run_exact_total("round_globally")
+
+    def test_exact_total_round_per_line(self):
+        """Impuestos redondeados por línea (el valor por defecto de Odoo)."""
+        self._run_exact_total("round_per_line")
+
     def test_split_keeps_note(self):
         """Al partir una línea para el grupo, la parte nueva conserva la nota del cliente."""
         self.start_pos_tour("ppg_split_keeps_note_tour")

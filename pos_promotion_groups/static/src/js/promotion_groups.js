@@ -8,6 +8,9 @@ import { formatCurrency } from "@point_of_sale/app/models/utils/currency";
 import { patch } from "@web/core/utils/patch";
 import { roundDecimals } from "@web/core/utils/numbers";
 
+// Con menos decimales el total del grupo no cierra: 3 artículos de $3.200 por $8.000 daban $7.999,99.
+const DISCOUNT_DIGITS = 8;
+
 const recordId = (value) => (value && typeof value === "object" ? value.id : value);
 
 /** Fecha "AAAA-MM-DD" de un campo date cargado en el POS (texto o luxon). */
@@ -152,11 +155,15 @@ patch(PosOrder.prototype, {
         const currencyDigits = this.currency?.decimal_places ?? 2;
         const priceDigits = this.models["decimal.precision"].find((dp) => dp.name === "Product Price")?.digits ?? 2;
         const discountFor = (unitPrice, amount) =>
-            Math.min(Math.max(roundDecimals((1 - amount / unitPrice) * 100, 4), 0), 100);
+            Math.min(Math.max(roundDecimals((1 - amount / unitPrice) * 100, DISCOUNT_DIGITS), 0), 100);
         const commonValue = (unitPrice) =>
-            surcharge ? roundDecimals(unitPrice * (1 - ratio), priceDigits) : roundDecimals(ratio * 100, 4);
-        const amountOf = (unitPrice, take, value) =>
-            roundDecimals(take * (surcharge ? value : unitPrice * (1 - value / 100)), currencyDigits);
+            surcharge ? roundDecimals(unitPrice * (1 - ratio), priceDigits) : roundDecimals(ratio * 100, DISCOUNT_DIGITS);
+        // Con redondeo global Odoo suma las líneas sin redondear: acá se suma igual que él.
+        const roundPerLine = this.company.tax_calculation_rounding_method === "round_per_line";
+        const amountOf = (unitPrice, take, value) => {
+            const amount = take * (surcharge ? value : unitPrice * (1 - value / 100));
+            return surcharge || roundPerLine ? roundDecimals(amount, currencyDigits) : amount;
+        };
         const apply = (line, value) => {
             if (surcharge) {
                 line.set_unit_price(value);
@@ -178,19 +185,20 @@ patch(PosOrder.prototype, {
                 return;
             }
             // La última (la más barata) absorbe el redondeo para que el grupo dé exacto al centavo.
+            if (!surcharge) {
+                apply(line, discountFor(unitPrice, (total - charged) / take));
+                return;
+            }
             const rest = roundDecimals(total - charged, currencyDigits);
-            const exact = surcharge
-                ? roundDecimals(rest / take, priceDigits)
-                : discountFor(unitPrice, rest / take);
+            const exact = roundDecimals(rest / take, priceDigits);
             if (take === 1 || amountOf(unitPrice, take, exact) === rest) {
                 apply(line, exact);
                 return;
             }
-            // No cierra repartido en todas sus unidades: una unidad sola se lleva la diferencia.
+            // Recargo que no cierra repartido (el precio tiene 2 decimales): una unidad sola se lleva la diferencia.
             const single = this._splitPromotionGroupLine(line, take - 1);
             apply(line, value);
-            const last = roundDecimals(rest - amountOf(unitPrice, take - 1, value), currencyDigits);
-            apply(single, surcharge ? roundDecimals(last, priceDigits) : discountFor(unitPrice, last));
+            apply(single, roundDecimals(rest - amountOf(unitPrice, take - 1, value), priceDigits));
         });
     },
 
@@ -254,6 +262,13 @@ patch(PosOrderline.prototype, {
         ) {
             this.update({ promotion_group_id: false });
         }
+    },
+
+    /** Descuento para mostrar: 2 decimales (el guardado lleva más para que el total cierre). */
+    get_discount_str() {
+        const shown = roundDecimals(this.discount || 0, 2);
+        // Un 99,999% no es gratis: Odoo muestra "Free" cuando el texto es "100".
+        return shown ? String(shown === 100 && this.discount < 100 ? 99.99 : shown) : "";
     },
 
     /** Descuento: si no lo puso el recálculo, la línea sale del grupo. */

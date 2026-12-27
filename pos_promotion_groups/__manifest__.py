@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Promociones en grupo",
-    "version": "18.0.1.1.1",
+    "version": "18.0.1.2.0",
     "category": "Sales/Point Of Sale",
     "summary": "Lleve N artículos cualesquiera de un grupo por un precio fijo",
     "description": """
@@ -28,8 +28,9 @@
         gana y el grupo toma lo que sobra; los chequeos son blandos, solo si
         el módulo está instalado.
 
-        Al instalarlo sube la precisión decimal "Discount" a 4 decimales, para
-        que el total del grupo dé exacto. pos_deletion_reason_log reconoce los
+        El descuento se guarda con 8 decimales en la caja y sin redondear en la
+        factura, para que el total del grupo dé exacto; en pantalla se ve con 2.
+        Al instalarlo sube la precisión decimal "Discount" a 4 decimales. pos_deletion_reason_log reconoce los
         cambios de precio, descuento y partición de línea hechos por un grupo
         y no pide motivo por ellos.
 
@@ -46,6 +47,7 @@
         "views/promotion_group_views.xml",
         "views/product_template_views.xml",
         "views/menu_views.xml",
+        "views/report_invoice.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [
