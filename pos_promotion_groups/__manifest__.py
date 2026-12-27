@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Promociones en grupo",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.1.1",
     "category": "Sales/Point Of Sale",
     "summary": "Lleve N artículos cualesquiera de un grupo por un precio fijo",
     "description": """

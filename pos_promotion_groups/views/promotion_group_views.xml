@@ -6,8 +6,8 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
-                <field name="quantity" string="Lleve"/>
-                <field name="price" string="por $"/>
+                <field name="quantity" string="Cantidad a llevar"/>
+                <field name="price" string="Precio total"/>
                 <field name="product_count"/>
                 <field name="branch_ids" widget="many2many_tags"/>
                 <field name="active" column_invisible="1"/>
@@ -40,8 +40,8 @@
                     </div>
                     <group>
                         <group>
-                            <field name="quantity" string="Lleve"/>
-                            <field name="price" string="por $"/>
+                            <field name="quantity" string="Cantidad a llevar"/>
+                            <field name="price" string="Precio total"/>
                         </group>
                         <group>
                             <field name="active" widget="boolean_toggle" string="Activo"/>
