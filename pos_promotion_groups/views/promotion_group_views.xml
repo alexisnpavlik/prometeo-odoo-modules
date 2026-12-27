@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
-                <field name="quantity" string="Cantidad de artículos requeridos"/>
+                <field name="quantity" string="Cantidad de artículos requeridos" width="230px"/>
                 <field name="price" string="Precio total"/>
                 <field name="product_count"/>
                 <field name="branch_ids" widget="many2many_tags"/>
