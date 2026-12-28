@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "POS - Vendedor sin edición de productos/stock",
-    "version": "18.0.1.6.0",
+    "version": "18.0.1.5.0",
     "category": "Point of Sale",
     "summary": "Grupo de seguridad para vendedores POS sin permisos de edición de productos, inventario ni listas de precios",
     "description": """
@@ -25,10 +25,6 @@
         vistas de Recepciones y Entregas. No se otorga el grupo de Inventario,
         por lo que el bloqueo de catálogo, ajustes de inventario y tarifas se
         mantiene intacto.
-
-        El permiso aparte "Notas de crédito desde Facturas" agrega en la factura de
-        cliente un botón que emite la nota de crédito por el total, sin otorgar
-        Contabilidad / Facturación.
     """,
     "author": "Alexis Medina",
     "website": "alexis.medn@gmail.com",
@@ -38,7 +34,6 @@
         "security/security.xml",
         "security/ir.model.access.csv",
         "views/stock_transfer_menus.xml",
-        "views/credit_note_views.xml",
     ],
     "installable": True,
     "auto_install": False,

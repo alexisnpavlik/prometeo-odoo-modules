@@ -16,4 +16,3 @@ access_stock_backorder_confirmation_line_pos_transfer,stock.backorder.confirmati
 access_stock_quant_package_pos_transfer,stock.quant.package transferencias vendedor restringido,stock.model_stock_quant_package,group_pos_user_readonly,1,1,1,1
 access_stock_package_level_pos_transfer,stock.package.level transferencias vendedor restringido,stock.model_stock_package_level,group_pos_user_readonly,1,1,1,1
 access_stock_package_type_pos_transfer,stock.package.type lectura vendedor restringido,stock.model_stock_package_type,group_pos_user_readonly,1,0,0,0
-access_pos_credit_note_wizard,pos.credit.note.wizard notas de crédito,model_pos_credit_note_wizard,group_invoice_credit_note,1,1,1,0

@@ -6,11 +6,11 @@ from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
 
-GROUP = "pos_user_readonly.group_invoice_credit_note"
+GROUP = "user_job_roles.group_invoice_credit_note"
 
 
-class PosCreditNoteWizard(models.TransientModel):
-    _name = "pos.credit.note.wizard"
+class InvoiceCreditNoteWizard(models.TransientModel):
+    _name = "invoice.credit.note.wizard"
     _description = "Nota de crédito por el total de una factura de cliente"
 
     move_id = fields.Many2one("account.move", "Factura", required=True, readonly=True, ondelete="cascade")
