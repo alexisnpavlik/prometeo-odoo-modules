@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Puestos de usuario",
-    "version": "18.0.1.2.0",
+    "version": "18.0.1.3.0",
     "category": "Administration",
     "summary": "Un puesto por usuario: define todos sus permisos de una vez",
     "description": """
@@ -15,16 +15,21 @@
 
         Instalarlo no cambia a ningún usuario: el puesto se asigna a mano. Las sucursales
         de cada usuario tampoco se tocan.
+
+        Incluye el permiso "Notas de crédito desde Facturas": un botón en la factura de
+        cliente que emite la nota por el total, sin dar Contabilidad / Facturación.
     """,
     "author": "Alexis Medina",
     "website": "alexis.medn@gmail.com",
     "license": "LGPL-3",
-    "depends": ["base"],
+    "depends": ["account"],
     "data": [
+        "security/security.xml",
         "security/ir.model.access.csv",
         "data/user_job_role_data.xml",
         "views/user_job_role_views.xml",
         "views/res_users_views.xml",
+        "views/credit_note_views.xml",
     ],
     "post_init_hook": "post_init_hook",
     "installable": True,

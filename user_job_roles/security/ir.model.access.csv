@@ -1,2 +1,3 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_user_job_role_manager,user.job.role manager,model_user_job_role,base.group_erp_manager,1,1,1,1
+access_invoice_credit_note_wizard,invoice.credit.note.wizard,model_invoice_credit_note_wizard,group_invoice_credit_note,1,1,1,0
