@@ -1,8 +1,8 @@
 {
     "name": "POS - Facturar destildado por defecto",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "category": "Point of Sale",
-    "summary": "Evita que 'Facturar' quede tildado por defecto al elegir un cliente empresa",
+    "summary": "Facturar destildado por defecto, salvo al reembolsar una venta facturada",
     "author": "Alexis Medina",
     "website": "alexis.medn@gmail.com",
     "license": "LGPL-3",
